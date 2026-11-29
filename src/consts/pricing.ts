@@ -4,11 +4,11 @@
 
 /** EUR cents before VAT, by lookup key. */
 const CENTS = {
-  hobby_monthly: 900,
-  team_monthly: 9_900,
-  business_monthly: 29_900,
-  streams_usage: 23,
-  egress_usage: 13,
+  hobby_monthly: 700,
+  team_monthly: 7_500,
+  business_monthly: 23_500,
+  streams_usage: 15,
+  egress_usage: 11,
 } as const;
 
 /** What one app may run, whatever it pays. */
