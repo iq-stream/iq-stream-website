@@ -51,7 +51,7 @@ export const TEAM: Plan = {
   maxStreams: 1_000,
   subscribersPerStream: 3,
   eventKiB: 64,
-  streamMinutes: 120,
+  streamMinutes: 180,
   streamMiB: 50,
 };
 
@@ -63,7 +63,7 @@ export const BUSINESS: Plan = {
   maxStreams: 3_000,
   subscribersPerStream: 5,
   eventKiB: 128,
-  streamMinutes: 180,
+  streamMinutes: 360,
   streamMiB: 50,
 };
 
