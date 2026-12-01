@@ -32,6 +32,7 @@ import {
 } from '../consts/benchmark';
 import { GET_STARTED, PAGES, SITE_NAME } from '../consts/site';
 import { formatNumber } from '../utils/format';
+import {RUNS_ON_ONE_VCPU} from "../consts/providers.ts";
 
 const oneVcpu = formatNumber(IQ.oneVcpu.eventsPerSecond);
 // The benchmark's lightest load on one vCPU.
@@ -111,7 +112,7 @@ const contract = [
       { label: 'See the benchmark →', href: PAGES.performance },
     ]}
     metrics={[
-      { value: '1', unit: 'vCPU', label: 'One process, one core' },
+      { value: `≈ ${formatNumber(RUNS_ON_ONE_VCPU)}`, label: 'Concurrent agent runs on one vCPU' },
       { value: oneVcpu, unit: '/s', label: 'Events per second' },
       { value: String(LOST_ON_RECONNECT), label: 'Events lost on reconnect' },
     ]}
