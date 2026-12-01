@@ -57,8 +57,8 @@ const freeApp = `${formatNumber(FREE_APP.maxStreams)} concurrent streams and ${f
       </Row>
       <Row title="Who gets the free app?">
         <p>
-          Every account starts with a personal team, and it holds one free app: {freeApp}, never billed. Past that egress
-          it pauses until the 1st. Every other app, and every app of another team, runs on {planNames}.
+          Every team holds one free app, its development environment: {freeApp}, never billed. Past that egress it
+          pauses until the 1st. Every other app of the team, such as the one in production, runs on {planNames}.
         </p>
       </Row>
       <Row title="What happens at my plan’s maximum?">
@@ -85,7 +85,7 @@ const freeApp = `${formatNumber(FREE_APP.maxStreams)} concurrent streams and ${f
 
   <PageHero
     variant="cta"
-    lead={`${formatNumber(FREE_APP.maxStreams)} concurrent streams on your personal team, then ${planNames} for each app that needs more.`}
+    lead={`A free app on every team for development, with ${formatNumber(FREE_APP.maxStreams)} concurrent streams, then ${planNames} for each app that needs more.`}
     actions={[{ ...GET_STARTED, variant: 'primary' }, CONTACT]}
   >
     <Fragment slot="title">Start with a <em>free</em> app.</Fragment>

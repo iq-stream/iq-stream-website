@@ -69,7 +69,7 @@ export const BUSINESS: Plan = {
 
 export const PLANS: Plan[] = [HOBBY, TEAM, BUSINESS];
 
-/** One app on a personal team, never billed. Past its egress it pauses until the 1st of the month. */
+/** One app per team, its development environment, never billed. Past its egress it pauses until the 1st of the month. */
 export const FREE_APP: Limits & { egressGb: number } = {
   maxStreams: 5,
   subscribersPerStream: 2,
