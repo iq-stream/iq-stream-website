@@ -3,7 +3,7 @@ import '../styles/global.scss';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { ARCHITECTURES, LANGUAGES } from '../consts/product';
-import { COVER, SITE_NAME, SITE_SUMMARY } from '../consts/site';
+import { ANALYTICS_SCRIPT, COVER, SITE_NAME, SITE_SUMMARY } from '../consts/site';
 import { listAnd } from '../utils/format';
 
 interface Props {
@@ -73,6 +73,9 @@ const structuredData = {
 
 // `<` escaped so no string in the data can close the script element.
 const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
+
+// Vercel preview deployments carry no analytics, so their visits do not count as the live site's.
+const analyticsScript = process.env.VERCEL_ENV === 'preview' ? '' : ANALYTICS_SCRIPT;
 ---
 
 <!doctype html>
@@ -110,6 +113,19 @@ const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
     <script is:inline type="application/ld+json" set:html={jsonLd} />
 
     <link rel="preload" href="/fonts/Sora-Variable.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Plausible's own snippet, unchanged: the stub queues calls made before the script loads. -->
+    {
+      analyticsScript && (
+        <>
+          <script is:inline async src={analyticsScript} />
+          <script is:inline>
+            window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+            plausible.init()
+          </script>
+        </>
+      )
+    }
   </head>
   <body>
     <SiteHeader />

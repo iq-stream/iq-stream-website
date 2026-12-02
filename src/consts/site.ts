@@ -12,6 +12,12 @@ export const COVER = {
   alt: 'IQ-Stream: Stream LLM tokens. Nothing else. Better than anything else. 85,000 events per second on one CPU, 0 events lost on reconnect.',
 };
 
+/**
+ * This site's tracking script on our self-hosted Plausible (Railway project plausible-analytics), copied from the
+ * site's installation page there: https://<plausible host>/js/pa-<site id>.js. Empty: the pages carry no analytics.
+ */
+export const ANALYTICS_SCRIPT = 'https://plausible-production-2301b020.up.railway.app/js/pa-nGl7O_MczM28neMxzKDY7.js';
+
 /** The main call to action: a free account on the cloud console. */
 export const GET_STARTED = {
   label: 'Get started for free',
