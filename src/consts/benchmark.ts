@@ -1,6 +1,6 @@
 import { SITE_NAME } from './site';
 
-// Results of IQ-Stream's benchmark on AWS, as published in iq-stream/bench/README.md.
+// Results of IQ-Stream's benchmark on AWS, as published in iq-rust/bench/README.md.
 
 export const MERCURE = 'Mercure';
 export const MERCURE_HISTORY = `${MERCURE} with history`;
@@ -9,16 +9,22 @@ export const REVERB_SHORT = 'Reverb';
 export const SOKETI = 'Soketi';
 export const COMPETITORS = [MERCURE, REVERB, SOKETI];
 
-/** Where the results were measured: each server alone on a VM of the types IQ-Stream Cloud runs. */
+/**
+ * Where the results were measured: each server alone on a VM of the types IQ-Stream Cloud runs, with a memory limit:
+ * IQ-Stream's production one, the others' a little more on one vCPU.
+ */
 export const SETUP = {
   cloud: 'AWS',
   region: 'eu-central-1',
   processor: 'Graviton4',
-  oneVcpu: { instance: 'c8g.medium', memoryGib: 2 },
-  twoVcpus: { instance: 'c8g.large', memoryGib: 4 },
+  oneVcpu: { instance: 'c8g.medium', memoryGib: 2, iqMemoryMib: 1_200, othersMemoryMib: 1_804 },
+  twoVcpus: { instance: 'c8g.large', memoryGib: 4, iqMemoryMib: 3_640, othersMemoryMib: 3_640 },
   loadGenerator: { instance: 'c8g.4xlarge' },
-  /** IQ-Stream's one-vCPU figure: the same Graviton4 core, with more memory. */
-  iqOneVcpuInstance: 'r8g.medium',
+  /** IQ-Stream's batching, as in production: a browser's events may wait this long to leave together. */
+  flushIntervalMs: 50,
+  /** When each server's figures were measured, with the same load generator and workload. */
+  iqMeasured: 'December 2026',
+  othersMeasured: 'November 2026',
 };
 
 /** One simulated agent run, as streamed in every test. */
@@ -52,10 +58,12 @@ export const SERVERS: Record<ServerKey, string> = {
   mercureHistory: `${MERCURE_HISTORY} (Bolt)`,
 };
 
-/** On two vCPUs, IQ-Stream runs its cluster, and Reverb and Soketi a process per vCPU, with Redis between them. */
+/**
+ * On two vCPUs, IQ-Stream and Mercure run one process on both, and Reverb and Soketi a process per vCPU, with Redis
+ * between them.
+ */
 export const SCALED_OUT_SERVERS: Record<ServerKey, string> = {
   ...SERVERS,
-  iq: `${SITE_NAME} cluster`,
   soketi: `${SOKETI}, scaled out + nginx`,
   reverb: `${REVERB}, scaled out + nginx`,
 };
@@ -159,17 +167,21 @@ export const TWO_VCPUS: Level[] = [
 ];
 
 /**
- * The most IQ-Stream held on one machine, from runs of its own: they published its events per second and that it
- * held the level (HOLD), and on two vCPUs its CPU per event and its missed events, but not its CPU share or memory.
+ * The most IQ-Stream held on one machine, from runs of its own, over plain HTTP, as behind its production proxy, which
+ * holds the certificate: they published the level it held (HOLD), its CPU per event there, the browsers that
+ * reconnected and what they missed, and the most events per second it delivered at any load, not its CPU share or
+ * memory.
  */
 export interface IqLevel {
   runs: number;
   offeredEventsPerSecond: number;
-  eventsPerSecond: number;
-  /** Rounded, as the benchmark states it. */
-  approximate?: boolean;
-  cpuPerEventUs?: number;
-  missedPct?: number;
+  /** The most it delivered at any load: beyond the level it holds, as for the others. */
+  peakEventsPerSecond: number;
+  /** At the level it holds, without TLS. */
+  cpuPerEventUs: number;
+  missedPct: number;
+  /** Browsers that reconnected at that level. */
+  reconnected: number;
 }
 
 /** Every run offers the same events per second: the benchmark's heaviest level, per run. */
@@ -179,27 +191,36 @@ const offered = (runs: number) => {
 };
 
 /**
- * IQ-Stream's levels, found by raising the load until it fell behind, each held at every repeat.
- * It was not run at the benchmark's levels.
+ * IQ-Stream's levels, found by raising the load until it fell behind: in steps of 250 runs on one vCPU, and of 100 on
+ * two, held at both repeats. It was not run at the benchmark's levels.
  */
 export const IQ = {
-  version: '1.3.0',
-  /** About 27,700 events per second. */
-  oneVcpu: { runs: 700, offeredEventsPerSecond: offered(700), eventsPerSecond: 27_700, approximate: true },
-  twoVcpus: {
-    runs: 1_100,
-    offeredEventsPerSecond: offered(1_100),
-    eventsPerSecond: 46_554,
-    /** At its limit, TLS and HTTP/2 included. */
-    cpuPerEventUs: 40,
-    /** None of the browsers that reconnected missed an event. */
+  oneVcpu: {
+    runs: 2_500,
+    offeredEventsPerSecond: offered(2_500),
+    peakEventsPerSecond: 161_917,
+    cpuPerEventUs: 9,
     missedPct: 0,
-    /** Browsers that reconnected at that level. */
-    reconnected: 647,
+    reconnected: 791,
   },
-  /** Its cluster on a c8g.xlarge: twice what two vCPUs held, under 1 GiB of memory. */
-  fourVcpus: { runs: 2_300, memoryGib: 1 },
-};
+  twoVcpus: {
+    runs: 4_100,
+    offeredEventsPerSecond: offered(4_100),
+    peakEventsPerSecond: 220_744,
+    cpuPerEventUs: 11,
+    missedPct: 0,
+    reconnected: 4_801,
+  },
+  /**
+   * The two-vCPU figures come from an earlier build, which read each publish a chunk at a time and held this many runs
+   * on one vCPU, against oneVcpu.runs for today's: today's likely holds more on two vCPUs than they show.
+   */
+  earlierBuildOneVcpuRuns: 2_300,
+} satisfies Record<string, IqLevel | number>;
+
+/** The fewest events per second a level carries when it holds: HOLD's share of what it offers. */
+export const heldEventsPerSecond = ({ offeredEventsPerSecond }: IqLevel) =>
+  Math.floor((offeredEventsPerSecond * HOLD.deliveredPct) / 100);
 
 export const LOST_ON_RECONNECT = 0;
 
@@ -207,16 +228,14 @@ export const LOST_ON_RECONNECT = 0;
 export const LOST_WITHOUT_REPLAY = 51;
 
 /**
- * What a server holds on one machine, and the most events per second it delivered there: on time for IQ-Stream,
- * while overloaded for the others, with events arriving seconds late.
+ * What a server holds on one machine, and the most events per second it delivered there at any load: beyond the
+ * level it holds, so more than it serves on time.
  */
 export interface Capacity {
   runs: number;
   /** It fell behind at every level, so its limit is under `runs`. */
   under: boolean;
   eventsPerSecond: number;
-  /** Rounded, as the benchmark states it. */
-  approximate?: boolean;
 }
 
 const held = ({ delivered, p99Ms }: Measure) => delivered >= HOLD.deliveredPct && p99Ms < HOLD.p99Ms;
@@ -236,16 +255,22 @@ export interface Summary {
   key: ServerKey;
   oneVcpu: Capacity;
   twoVcpus: Capacity;
-  /** On two vCPUs: at IQ-Stream's limit, and across the benchmark's levels for the others. */
+  /** On two vCPUs: at IQ-Stream's limit, without TLS, and across the benchmark's levels for the others, with it. */
   cpuPerEventUs: { min: number; max: number };
 }
+
+const iqCapacity = ({ runs, peakEventsPerSecond }: IqLevel): Capacity => ({
+  runs,
+  under: false,
+  eventsPerSecond: peakEventsPerSecond,
+});
 
 /** Every server on both machines, IQ-Stream first. */
 export const SUMMARY: Summary[] = [
   {
     key: 'iq',
-    oneVcpu: { runs: IQ.oneVcpu.runs, under: false, eventsPerSecond: IQ.oneVcpu.eventsPerSecond, approximate: IQ.oneVcpu.approximate },
-    twoVcpus: { runs: IQ.twoVcpus.runs, under: false, eventsPerSecond: IQ.twoVcpus.eventsPerSecond },
+    oneVcpu: iqCapacity(IQ.oneVcpu),
+    twoVcpus: iqCapacity(IQ.twoVcpus),
     cpuPerEventUs: range([IQ.twoVcpus.cpuPerEventUs]),
   },
   ...COMPETITOR_KEYS.map((key) => ({
@@ -258,20 +283,33 @@ export const SUMMARY: Summary[] = [
 
 const summaryOf = (key: Competitor) => SUMMARY.find((summary) => summary.key === key)!;
 
+/** A competitor's CPU per event across both machines and every level, TLS included. */
+export const cpuPerEventRange = (key: Competitor) =>
+  range([...ONE_VCPU, ...TWO_VCPUS].map(({ results }) => results[key].cpuPerEventUs));
+
 /** 3.62 → 3.6, 13.77 → 14: one decimal under ten, as the benchmark states them. */
 const multiple = (ratio: number) => (ratio < 10 ? Math.round(ratio * 10) / 10 : Math.round(ratio));
 
-/** On two vCPUs, IQ-Stream's events per second as a multiple of the most each competitor delivered. */
-export const TWO_VCPU_MULTIPLE = {
-  mercure: multiple(IQ.twoVcpus.eventsPerSecond / summaryOf('mercure').twoVcpus.eventsPerSecond),
-  soketi: multiple(IQ.twoVcpus.eventsPerSecond / summaryOf('soketi').twoVcpus.eventsPerSecond),
-  reverb: multiple(IQ.twoVcpus.eventsPerSecond / summaryOf('reverb').twoVcpus.eventsPerSecond),
-};
+/** The broadcasting servers in their fastest setup: Mercure with history aside. */
+const BROADCASTERS = ['mercure', 'soketi', 'reverb'] as const;
+type Broadcaster = (typeof BROADCASTERS)[number];
 
-/** IQ-Stream's throughput as a multiple of general-purpose servers', from the fastest to the slowest. */
-export const THROUGHPUT_MULTIPLE = { min: TWO_VCPU_MULTIPLE.mercure, max: TWO_VCPU_MULTIPLE.reverb };
+/** On one machine, the most events per second IQ-Stream delivered as a multiple of the most each competitor did. */
+const multiplesOn = (machine: 'oneVcpu' | 'twoVcpus') =>
+  Object.fromEntries(
+    BROADCASTERS.map((key) => [key, multiple(IQ[machine].peakEventsPerSecond / summaryOf(key)[machine].eventsPerSecond)]),
+  ) as Record<Broadcaster, number>;
 
-/** Times less CPU per event than general-purpose servers, on two vCPUs. */
+export const ONE_VCPU_MULTIPLE = multiplesOn('oneVcpu');
+export const TWO_VCPU_MULTIPLE = multiplesOn('twoVcpus');
+
+/** IQ-Stream's throughput as a multiple of broadcasting servers', on either machine, from the fastest to the slowest. */
+export const THROUGHPUT_MULTIPLE = range([ONE_VCPU_MULTIPLE, TWO_VCPU_MULTIPLE].flatMap((m) => BROADCASTERS.map((key) => m[key])));
+
+/** The same, against the fastest of them alone. */
+export const FASTEST_MULTIPLE = range([ONE_VCPU_MULTIPLE.mercure, TWO_VCPU_MULTIPLE.mercure]);
+
+/** Times less CPU per event than broadcasting servers, on two vCPUs: IQ-Stream's without TLS, theirs with it. */
 export const CPU_ADVANTAGE = {
   min: multiple(summaryOf('mercure').cpuPerEventUs.min / IQ.twoVcpus.cpuPerEventUs),
   max: multiple(summaryOf('reverb').cpuPerEventUs.max / IQ.twoVcpus.cpuPerEventUs),

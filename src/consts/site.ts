@@ -7,9 +7,9 @@ export const SITE_SUMMARY = `${SITE_NAME} is a streaming server built for one jo
 export const COVER = {
   path: '/cover.png',
   type: 'image/png',
-  width: 1719,
-  height: 901,
-  alt: 'IQ-Stream: Stream LLM tokens. Nothing else. Better than anything else. 85,000 events per second on one CPU, 0 events lost on reconnect.',
+  width: 1450,
+  height: 944,
+  alt: 'IQ-Stream: Stream LLM tokens. Nothing else. Better than anything else. 2,500 concurrent agent runs and 161,917 events per second at peak on one vCPU, 0 events lost on reconnect.',
 };
 
 /**
@@ -29,6 +29,13 @@ export const GET_STARTED = {
 export const CONTACT = {
   label: 'Talk to us',
   href: 'https://form.typeform.com/to/Ba6XOU1t',
+};
+
+/** The article that explains why agent streaming needs a server of its own. */
+export const ARTICLE = {
+  title: 'Event Broadcasting vs. AI Agent Streaming',
+  label: 'Read why they need different infrastructure',
+  href: 'https://www.neuron-ai.dev/blog/event-broadcasting-vs-ai-agent-streaming/',
 };
 
 /** The Neuron AI professional services IQ-Stream belongs to. */

@@ -14,7 +14,7 @@ interface Props {
 const { title, caption, note, class: className } = Astro.props;
 
 const holds = ({ runs, under }: Capacity) => `${under ? 'under ' : ''}${formatNumber(runs)}${under ? '' : ' runs'}`;
-const events = ({ eventsPerSecond, approximate }: Capacity) => `${approximate ? '≈ ' : ''}${formatNumber(eventsPerSecond)}`;
+const events = ({ eventsPerSecond }: Capacity) => formatNumber(eventsPerSecond);
 const cpu = ({ min, max }: { min: number; max: number }) => `${min === max ? min : `${min}–${max}`} µs`;
 ---
 

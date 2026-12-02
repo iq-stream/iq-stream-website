@@ -1,5 +1,6 @@
 ---
 import Block from '../components/Block.astro';
+import Button from '../components/Button.astro';
 import ClusterMultiples from '../components/ClusterMultiples.astro';
 import FeatureColumns from '../components/FeatureColumns.astro';
 import Grid from '../components/Grid.astro';
@@ -33,26 +34,31 @@ import {
   SUMMARY,
   THROUGHPUT_MULTIPLE,
   TWO_VCPUS,
+  cpuPerEventRange,
+  heldEventsPerSecond,
+  type Competitor,
 } from '../consts/benchmark';
-import { ANSWERS_IN_MEMORY } from '../consts/product';
-import { GET_STARTED, PAGES, SITE_NAME } from '../consts/site';
+import { ARTICLE, GET_STARTED, PAGES, SITE_NAME } from '../consts/site';
 import { formatNumber, listAnd } from '../utils/format';
 
-const oneVcpu = formatNumber(IQ.oneVcpu.eventsPerSecond);
-const twoVcpus = formatNumber(IQ.twoVcpus.eventsPerSecond);
+const oneVcpu = formatNumber(IQ.oneVcpu.peakEventsPerSecond);
+const twoVcpus = formatNumber(IQ.twoVcpus.peakEventsPerSecond);
 const summary = (key: string) => SUMMARY.find((server) => server.key === key)!;
-const cpuRange = (key: string) => `${summary(key).cpuPerEventUs.min} to ${summary(key).cpuPerEventUs.max}`;
+// Across both machines and every level, as the benchmark states it.
+const cpuRange = (key: Competitor) => `${cpuPerEventRange(key).min} to ${cpuPerEventRange(key).max}`;
 const levels = (all: { runs: number }[]) => listAnd(all.map(({ runs }) => formatNumber(runs)));
 const mercure = summary('mercure');
 // The level after the one Mercure held on one vCPU, where it fell behind.
 const mercureBehind = ONE_VCPU.find(({ runs }) => runs > mercure.oneVcpu.runs)!;
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} seconds`;
+const mib = (value: number) => `${formatNumber(value)} MiB`;
+const atLeast = (level: typeof IQ.oneVcpu) => formatNumber(heldEventsPerSecond(level));
 
 const symptoms = [
   {
     eyebrow: '01 · CPU',
     title: 'It runs out of CPU long before you expect.',
-    text: 'Every token pays the full price of a message built for a different job.',
+    text: 'Every token pays the full price of a message built for a different job: a publish request of its own and, on more than one process, a trip through Redis.',
   },
   {
     eyebrow: '02 · Latency',
@@ -60,9 +66,14 @@ const symptoms = [
     text: 'Once the server falls behind, tokens arrive in bursts, seconds late, and the “typing” effect your users expect falls apart.',
   },
   {
-    eyebrow: '03 · Reconnects',
+    eyebrow: '03 · Limits',
+    title: 'It hits limits mid-answer.',
+    text: 'Hosted services cap each event’s size, 10 KB on Pusher, and some cap publishes per second, so a large tool result is rejected, or a burst of tokens throttled.',
+  },
+  {
+    eyebrow: '04 · Reconnects',
     title: 'Dropped connections lose tokens.',
-    text: 'The browser reconnects and the middle of the answer is gone. The user sees a broken answer.',
+    text: 'Channels live forever and events are delivered and forgotten. The browser reconnects, and the middle of the answer is gone.',
   },
 ];
 ---
@@ -73,19 +84,19 @@ const symptoms = [
 >
   <PageHero
     eyebrow="Performance and scalability"
-    lead={`${SITE_NAME} was benchmarked against three of the best-known real-time servers on the exact traffic an AI product generates.`}
+    lead="Broadcasting servers were built to send a small update to thousands of people. An AI agent sends a nonstop stream of tokens to one person, for minutes. Put that traffic through them and answers freeze, land in bursts, and come back with holes after a dropped connection."
     actions={[
       { ...GET_STARTED, variant: 'primary' },
       { label: 'How we measured →', href: '#benchmark' },
     ]}
     metrics={[
-      { value: oneVcpu, unit: '/s', label: 'Events on one vCPU' },
-      { value: twoVcpus, unit: '/s', label: 'Events on two vCPUs' },
-      { value: String(LOST_ON_RECONNECT), label: 'Events lost on reconnect' },
+      { value: formatNumber(IQ.oneVcpu.runs), label: 'Concurrent agent streams, on one CPU' },
+      { value: oneVcpu, unit: '/s', label: 'Events per second at peak, on one CPU' },
+      { value: String(LOST_ON_RECONNECT), label: 'Events lost when a connection drops' },
     ]}
   >
     <Fragment slot="title">
-      <em>{THROUGHPUT_MULTIPLE.max}×</em> the throughput of general-purpose servers.
+      Up to <em>{THROUGHPUT_MULTIPLE.max}×</em> the throughput of event broadcasting servers.
     </Fragment>
   </PageHero>
 
@@ -100,15 +111,17 @@ const symptoms = [
         mid-answer.
       </p>
       <p>
-        <strong>Each server ran alone on a cloud VM of the same type, in its fastest configuration, answering HTTPS as
-        it does in production.</strong>
+        <strong>Each server ran alone on a cloud VM of the same type, in its fastest configuration, set up as it runs in
+        production.</strong> For {SITE_NAME}, that is plain HTTP behind the proxy that holds its certificate, so its
+        figures leave out TLS, which {MERCURE} paid for itself and {listAnd([REVERB_SHORT, SOKETI])} through nginx. The
+        comparison favours {SITE_NAME} by that cost.
       </p>
     </Fragment>
     <AgentRun />
     <CapacityTable
       title="What each server holds"
-      caption={`${SETUP.cloud} ${SETUP.processor}, with HTTPS`}
-      note={`A server holds a level when at least ${HOLD.deliveredPct}% of the events arrive, with a p99 latency under ${HOLD.p99Ms} ms. ${SITE_NAME}’s levels come from raising the load until it fell behind. The others ran at ${levels(ONE_VCPU)} concurrent runs per vCPU, so their limit lies between the level they held and the next. Most events/s is ${SITE_NAME}’s at the level it holds, every event on time; the others reached theirs only while overloaded, with events arriving seconds late.`}
+      caption={`${SETUP.cloud} ${SETUP.processor} · ${SITE_NAME} without TLS, the others with HTTPS`}
+      note={`A server holds a level when at least ${HOLD.deliveredPct}% of the events arrive, with a p99 latency under ${HOLD.p99Ms} ms. ${SITE_NAME}’s levels come from raising the load until it fell behind. The others ran at ${levels(ONE_VCPU)} concurrent runs per vCPU, so their limit lies between the level they held and the next. Most events/s is the most each server delivered at any load, past the level it holds, so more than it serves on time: the others reached theirs with events arriving seconds late. CPU per event is ${SITE_NAME}’s at its limit, without TLS, and the others’ across the benchmark’s levels, with it.`}
     />
     <LevelTable
       title="One vCPU, level by level"
@@ -116,7 +129,7 @@ const symptoms = [
       servers={SERVERS}
       levels={ONE_VCPU}
       iq={IQ.oneVcpu}
-      note={`${SITE_NAME} was not run at the benchmark’s levels: its row is the most it held, from runs of its own on an ${SETUP.iqOneVcpuInstance}, with the same core and more memory. Those runs published its events per second and that it held the level, at least ${HOLD.deliveredPct}% delivered with a p99 latency under ${HOLD.p99Ms} ms, not its CPU or memory. Delivered is the share of the offered events that reached the browsers. CPU includes nginx’s, as a share of one vCPU. Missed is the share of the events that reconnecting browsers never received. A dash (–) marks a figure that was not published, or Missed for a server that delivered under ${DELIVERY_THRESHOLD}%, whose backlog blurs it.`}
+      note={`${SITE_NAME} was not run at the benchmark’s levels: its row is the most it held, from runs of its own, without TLS. Those runs published that it held the level, at least ${HOLD.deliveredPct}% delivered with a p99 latency under ${HOLD.p99Ms} ms, so at least ${atLeast(IQ.oneVcpu)} of the ${formatNumber(IQ.oneVcpu.offeredEventsPerSecond)} events per second offered, its CPU per event and its missed events, not its CPU share or memory. None of the ${formatNumber(IQ.oneVcpu.reconnected)} browsers that reconnected missed an event. Delivered is the share of the offered events that reached the browsers. CPU includes nginx’s, as a share of one vCPU. Missed is the share of the events that reconnecting browsers never received. A dash (–) marks a figure that was not published, or Missed for a server that delivered under ${DELIVERY_THRESHOLD}%, whose backlog blurs it.`}
     />
   </Section>
 
@@ -124,18 +137,19 @@ const symptoms = [
     <Fragment slot="title">What the numbers <em>say</em>.</Fragment>
     <Grid min="sm">
       <Stat value={formatNumber(IQ.oneVcpu.runs)} unit="runs" label="Held on one vCPU" accent>
-        About {oneVcpu} events per second, every one on time. The fastest general-purpose server, {MERCURE},
-        held {mercure.oneVcpu.runs}, and at {mercureBehind.runs} its p99 latency was
+        At least {atLeast(IQ.oneVcpu)} events per second, with a p99 latency under {HOLD.p99Ms} ms. The fastest
+        broadcasting server, {MERCURE}, held {mercure.oneVcpu.runs}, and at {mercureBehind.runs} its p99 latency was
         already {seconds(mercureBehind.results.mercure.p99Ms)}.
       </Stat>
-      <Stat value={String(IQ.twoVcpus.cpuPerEventUs)} unit="µs" label="CPU per event, TLS and HTTP/2 included">
-        On two vCPUs, at its limit. {MERCURE} took {cpuRange('mercure')} µs, {SOKETI} with nginx {cpuRange('soketi')},
-        and {REVERB_SHORT} with nginx {cpuRange('reverb')}.
+      <Stat value={String(IQ.oneVcpu.cpuPerEventUs)} unit="µs" label="CPU per event, without TLS">
+        On one vCPU, at its limit, and {IQ.twoVcpus.cpuPerEventUs} µs on two. {MERCURE} took {cpuRange('mercure')} µs,
+        {SOKETI} with nginx {cpuRange('soketi')}, and {REVERB_SHORT} with nginx {cpuRange('reverb')}, each with TLS.
       </Stat>
       <Stat value={String(LOST_ON_RECONNECT)} label="Events missed on reconnect">
-        None of the {IQ.twoVcpus.reconnected} browsers that reconnected at {formatNumber(IQ.twoVcpus.runs)} runs
-        missed an event. Each one that reconnected to {MERCURE} or {SOKETI}, which keep nothing, lost
-        about {LOST_WITHOUT_REPLAY} of its run’s {RUN.events}.
+        None of the {formatNumber(IQ.oneVcpu.reconnected)} browsers that reconnected
+        at {formatNumber(IQ.oneVcpu.runs)} runs on one vCPU missed an event, nor any of the {formatNumber(IQ.twoVcpus.reconnected)} at
+        {formatNumber(IQ.twoVcpus.runs)} on two. Each one that reconnected to {MERCURE} or {SOKETI}, which keep nothing,
+        lost about {LOST_WITHOUT_REPLAY} of its run’s {RUN.events}.
       </Stat>
       <Stat value={String(MERCURE_HISTORY_PEAK)} unit="/s" label={`${MERCURE_HISTORY}, at most`}>
         The only other server that resumes browsers commits every event to disk before relaying it. It never
@@ -147,9 +161,10 @@ const symptoms = [
   <Section id="cluster" eyebrow="Scalability">
     <Fragment slot="title">From one CPU to <em>every CPU</em> of the machine.</Fragment>
     <p slot="aside">
-      {SITE_NAME} runs as a single process on one CPU, or as a cluster that uses every CPU of the machine: one worker per CPU,
-      with a lightweight router in front. Each answer lives on one worker, so its tokens go straight from your backend
-      to your users’ browsers, never crossing processes and never passing through a broker.
+      {SITE_NAME} is one process with a worker thread per CPU. Every thread serves every stream, so an answer’s backend
+      and its browsers meet in the same memory, whichever threads their connections land on: its tokens go straight
+      from your backend to your users’ browsers, never crossing processes and never passing through a broker. No router,
+      no sticky sessions, no Redis.
     </p>
     <LevelTable
       title="Two vCPUs, level by level"
@@ -157,19 +172,19 @@ const symptoms = [
       servers={SCALED_OUT_SERVERS}
       levels={TWO_VCPUS}
       iq={IQ.twoVcpus}
-      note={`${SITE_NAME}’s cluster was not run at the benchmark’s levels either: its row is the most it held, from runs of its own, which published its events per second, its CPU per event and its missed events, not its CPU share or memory. None of the ${IQ.twoVcpus.reconnected} browsers that reconnected missed an event. ${MERCURE} ran its one process on both vCPUs; ${listAnd([REVERB_SHORT, SOKETI])} ran a process per vCPU with Redis between them, and Redis’s CPU and memory count as theirs.`}
+      note={`${SITE_NAME} was not run at the benchmark’s levels either: its row is the most it held, from runs of its own, without TLS, so at least ${atLeast(IQ.twoVcpus)} of the ${formatNumber(IQ.twoVcpus.offeredEventsPerSecond)} events per second offered. They used a build from earlier in December, which held ${formatNumber(IQ.earlierBuildOneVcpuRuns)} runs on one vCPU where today’s holds ${formatNumber(IQ.oneVcpu.runs)}, so today’s likely holds more on two. None of the ${formatNumber(IQ.twoVcpus.reconnected)} browsers that reconnected missed an event. ${listAnd([SITE_NAME, MERCURE])} ran one process on both vCPUs; ${listAnd([REVERB_SHORT, SOKETI])} ran a process per vCPU with Redis between them, and Redis’s CPU and memory count as theirs.`}
     />
     <Grid min="lg">
       <div>
         <h3>{SITE_NAME} scales with its CPUs.</h3>
         <p>
-          Its cluster held {formatNumber(IQ.twoVcpus.runs)} concurrent runs on two vCPUs, {twoVcpus} events per second
-          at {IQ.twoVcpus.cpuPerEventUs} µs each, and {formatNumber(IQ.fourVcpus.runs)} on four, with every worker
-          equally busy.
+          It held {formatNumber(IQ.oneVcpu.runs)} concurrent runs on one vCPU and {formatNumber(IQ.twoVcpus.runs)} on
+          two, at {IQ.twoVcpus.cpuPerEventUs} µs of CPU per event, and delivered up to {twoVcpus} events per second,
+          all from one process.
         </p>
       </div>
       <div>
-        <h3>General-purpose servers fall behind far sooner.</h3>
+        <h3>Broadcasting servers fall behind far sooner.</h3>
         <p>
           {MERCURE}’s one process held {mercure.twoVcpus.runs} concurrent runs on two vCPUs, and peaked
           at {formatNumber(mercure.twoVcpus.eventsPerSecond)} events per second. {listAnd([SOKETI, REVERB_SHORT])},
@@ -187,22 +202,22 @@ const symptoms = [
           <h3>Light on <em>memory</em>.</h3>
           <p>
             {SITE_NAME} keeps every running agent run in full, so any browser can resume it, and still
-            held {formatNumber(IQ.fourVcpus.runs)} concurrent runs in under {IQ.fourVcpus.memoryGib} GiB.
-            A {ANSWERS_IN_MEMORY.containerGb} GB container holds about {formatNumber(ANSWERS_IN_MEMORY.answers)} complete {formatNumber(ANSWERS_IN_MEMORY.tokensPerAnswer)}-token
-            answers in flight at once. {SITE_NAME} sizes itself
-            from its container’s memory limit and refuses new work before it runs out, so a traffic spike never crashes
-            the process and the answers already running.
+            held {formatNumber(IQ.oneVcpu.runs)} concurrent runs on one vCPU within a memory limit
+            of {mib(SETUP.oneVcpu.iqMemoryMib)}, less than the {mib(SETUP.oneVcpu.othersMemoryMib)} the others were given. It sizes itself from
+            its container’s memory limit and refuses new streams before it runs out, or once it starts to fall behind,
+            so a traffic spike never crashes the process, and the answers already running keep their pace.
           </p>
         </div>
         <Grid min="sm">
           <Stat
-            value={`< ${IQ.fourVcpus.memoryGib}`}
-            unit="GiB"
-            label={`At ${formatNumber(IQ.fourVcpus.runs)} concurrent runs, kept in full`}
+            value={formatNumber(SETUP.oneVcpu.iqMemoryMib)}
+            unit="MiB"
+            label={`Memory limit, at ${formatNumber(IQ.oneVcpu.runs)} concurrent runs kept in full`}
           />
           <Stat
-            value={formatNumber(ANSWERS_IN_MEMORY.answers)}
-            label={`${formatNumber(ANSWERS_IN_MEMORY.tokensPerAnswer)}-token answers in a ${ANSWERS_IN_MEMORY.containerGb} GB container`}
+            value={formatNumber(SETUP.twoVcpus.iqMemoryMib)}
+            unit="MiB"
+            label={`Memory limit, at ${formatNumber(IQ.twoVcpus.runs)} concurrent runs on two vCPUs`}
           />
         </Grid>
       </Grid>
@@ -211,20 +226,22 @@ const symptoms = [
 
   <CtaBand>Every event on time, <em>long after the others fall behind</em>.</CtaBand>
 
-  <Section id="specialization" tone="soft" eyebrow="Specialization vs general purpose" align="center">
-    <Fragment slot="title">General-purpose servers were built for notifications, not for <em>LLM answers</em>.</Fragment>
+  <Section id="specialization" tone="soft" eyebrow="Broadcasting vs agent streaming" align="center">
+    <Fragment slot="title">Broadcasting servers were built for notifications, not for <em>LLM answers</em>.</Fragment>
     <Fragment slot="aside">
       <p>
-        Chat assistants, copilots, agents and AI search all send their answers word by word. But WebSocket hubs, pub/sub
-        brokers and notification servers were designed to deliver a chat message or a notification now and then.
+        A broadcasting server sends small, occasional events from one publisher to many subscribers: a score, a
+        notification, a presence update. Its channels live indefinitely, and its events are delivered and forgotten.
       </p>
       <p>
-        An LLM answer is not like that. It is <em>hundreds of small events, a few dozen milliseconds apart, for ten seconds
-        or more</em>, with pauses while a tool runs and the occasional large payload, for every user at once.
+        An LLM answer is the opposite. It is <em>hundreds of small events, a few dozen milliseconds apart, to a single
+        browser, for ten seconds or more</em>, with pauses while a tool runs and the occasional large payload, for every
+        user at once.
       </p>
     </Fragment>
-    <Block lead="Put that traffic through a general-purpose server and three things happen:">
+    <Block lead="Put that traffic through a broadcasting server and four things happen:">
       <FeatureColumns items={symptoms} />
+      <Button href={ARTICLE.href}>{ARTICLE.label} →</Button>
     </Block>
   </Section>
 
@@ -240,19 +257,24 @@ const symptoms = [
       <p>
         It ran on {SETUP.cloud} ({SETUP.region}), each server alone on a {SETUP.processor} VM of the types {SITE_NAME}’s
         cloud runs on: a <code>{SETUP.oneVcpu.instance}</code> with one vCPU and {SETUP.oneVcpu.memoryGib} GiB, and
-        a <code>{SETUP.twoVcpus.instance}</code> with two vCPUs and {SETUP.twoVcpus.memoryGib} GiB, every server with the
-        same memory limit. The load generator ran on a <code>{SETUP.loadGenerator.instance}</code> in the same zone, and
-        never used half of its CPU. {SITE_NAME}’s one-vCPU figure comes from
-        an <code>{SETUP.iqOneVcpuInstance}</code>, with the same core and more memory.
+        a <code>{SETUP.twoVcpus.instance}</code> with two vCPUs and {SETUP.twoVcpus.memoryGib} GiB. {SITE_NAME} had the
+        memory limit it has in production, {mib(SETUP.oneVcpu.iqMemoryMib)} and {mib(SETUP.twoVcpus.iqMemoryMib)}, and
+        the others {mib(SETUP.oneVcpu.othersMemoryMib)} and {mib(SETUP.twoVcpus.othersMemoryMib)}. The load generator ran
+        on a <code>{SETUP.loadGenerator.instance}</code> or larger in the same zone, and never used half of its CPU.
       </p>
       <p>
-        Every server answered HTTPS, as it does in production: {SITE_NAME}, with HTTP/2 for browsers and 50 ms batching,
-        and {MERCURE} on their own; {listAnd([REVERB, SOKETI])} behind nginx, as their documentation deploys them, with
-        nginx’s CPU and memory counted as theirs. Each competitor ran in its fastest documented setup: {MERCURE} with its
+        Every server ran as it does in production. {SITE_NAME} spoke plain HTTP/1.1, as behind the proxy of one of its
+        cloud pools, which holds the certificate, with its production {SETUP.flushIntervalMs} ms batching: its figures
+        leave out TLS, which the others paid for. {MERCURE} answered HTTPS itself, and {listAnd([REVERB, SOKETI])} behind
+        nginx, as their documentation deploys them, with nginx’s CPU and memory counted as theirs. Each competitor ran in its fastest documented setup: {MERCURE} with its
         in-memory transport, and again with Bolt, its default transport, which keeps history; {REVERB} with its
         recommended event loop and production settings; {SOKETI} with its official
         image; {listAnd([REVERB_SHORT, SOKETI])} scaled out with Redis on two vCPUs, as their documentation describes. Every server checked that each browser
         was allowed to read the stream it asked for.
+      </p>
+      <p>
+        {SITE_NAME}’s figures come from {SETUP.iqMeasured}, the others’ from {SETUP.othersMeasured}, with the same load
+        generator and workload, on VMs of the same types.
       </p>
     </Fragment>
   </Section>

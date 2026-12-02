@@ -15,6 +15,7 @@ import DataPath from '../components/home/DataPath.astro';
 import Libraries from '../components/home/Libraries.astro';
 import NeuronIQ from '../components/home/NeuronIQ.astro';
 import ReplayChart from '../components/home/ReplayChart.astro';
+import TrafficShapes from '../components/home/TrafficShapes.astro';
 import CtaBand from '../components/CtaBand.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
@@ -24,24 +25,25 @@ import {
   LOST_WITHOUT_REPLAY,
   MERCURE_HISTORY,
   MERCURE_HISTORY_PEAK,
+  MERCURE,
   ONE_VCPU,
-  REVERB_SHORT,
+  ONE_VCPU_MULTIPLE,
   RUN,
   THROUGHPUT_MULTIPLE,
-  TWO_VCPU_MULTIPLE,
 } from '../consts/benchmark';
-import { GET_STARTED, PAGES, SITE_NAME } from '../consts/site';
+import { BUSINESS } from '../consts/pricing';
+import { ARTICLE, GET_STARTED, PAGES, SITE_NAME } from '../consts/site';
 import { formatNumber } from '../utils/format';
 import {RUNS_ON_ONE_VCPU} from "../consts/providers.ts";
 
-const oneVcpu = formatNumber(IQ.oneVcpu.eventsPerSecond);
+const oneVcpu = formatNumber(IQ.oneVcpu.peakEventsPerSecond);
 // The benchmark's lightest load on one vCPU.
 const { runs: lightLoad, results: atLightLoad } = ONE_VCPU[0];
 
 const steps = [
   {
     title: 'Publish',
-    text: `Your backend sends each chunk of model output to ${SITE_NAME} as it arrives, over a plain HTTP request, from any language.`,
+    text: `Your agent runs in a queue worker, with no browser attached. It sends each chunk of model output to ${SITE_NAME} as it arrives, over one plain HTTP request per answer, from any language: no request per token, no batching.`,
   },
   {
     title: 'Fan out',
@@ -49,7 +51,7 @@ const steps = [
   },
   {
     title: 'Replay',
-    text: `While the answer is being generated, ${SITE_NAME} keeps it in memory, so any browser that reconnects resumes exactly where it left off, and the user never notices.`,
+    text: `While the answer is being generated, ${SITE_NAME} keeps it in memory, so any browser that reconnects resumes exactly where it left off. When it ends, ${SITE_NAME} drops it: your database stays the source of truth, as it already is.`,
   },
 ];
 
@@ -73,8 +75,8 @@ const savings = [
 
 const contract = [
   {
-    title: 'Every event, in order, exactly once.',
-    text: 'All browsers watching an answer see the same events in the same order.',
+    title: 'Every event, whole, in order, exactly once.',
+    text: `All browsers watching an answer see the same events in the same order. Tool results of up to ${BUSINESS.eventKiB} KiB, depending on the plan, arrive in one piece: nothing to split in your worker, nothing to reassemble in the browser.`,
   },
   {
     title: 'A clear ending.',
@@ -83,6 +85,10 @@ const contract = [
   {
     title: 'An honest “it’s over”.',
     text: 'A browser that comes back after the answer ended is told so right away, and loads the final result from your backend, instead of hanging or showing half an answer.',
+  },
+  {
+    title: 'Connect in either order.',
+    text: 'The browser can follow an answer before your worker starts writing it, or after. Either way it gets every event from the first one: no subscription race to lose the opening tokens to.',
   },
   {
     title: 'Slow devices never slow down others.',
@@ -108,21 +114,43 @@ const contract = [
       { label: 'See the benchmark →', href: PAGES.performance },
     ]}
     metrics={[
-      { value: `≈ ${formatNumber(RUNS_ON_ONE_VCPU)}`, label: 'Concurrent agent runs on one vCPU' },
-      { value: oneVcpu, unit: '/s', label: 'Events per second' },
+      { value: formatNumber(RUNS_ON_ONE_VCPU), label: 'Concurrent agent runs on one vCPU' },
+      { value: oneVcpu, unit: '/s', label: 'Peak events per second on one vCPU' },
       { value: String(LOST_ON_RECONNECT), label: 'Events lost on reconnect' },
     ]}
   >
     <Fragment slot="title">Stream LLM tokens. <br><em>Nothing else.</em> <br>Better than anything else.</Fragment>
     <p>
-      It delivers {THROUGHPUT_MULTIPLE.max} times as many events per CPU as traditional events broadcast servers.
+      On the same CPU, it delivers {THROUGHPUT_MULTIPLE.min} to {THROUGHPUT_MULTIPLE.max} times as many events as the
+      best-known event broadcasting servers.
     </p>
   </PageHero>
+
+  <Section id="shapes" eyebrow="Two shapes of real-time traffic">
+    <Fragment slot="title">Agent streaming is not event <em>broadcasting</em>.</Fragment>
+    <Fragment slot="aside">
+      <p>
+        Broadcasting an event and streaming an agent’s answer look like the same job: pushing data from the server to
+        the browser, in real time. But a broadcasting service sends small, occasional events from one publisher to many
+        subscribers, while an agent sends a dense, continuous flow of tokens to a single subscriber, sometimes for
+        minutes. The two shapes are almost mirror images.
+      </p>
+      <p>
+        Pusher, Laravel Reverb, Soketi and Mercure were built, and priced, for the left column. Put an agent through
+        them and it shows, all at once: in the bill, in the CPU graph, and in answers that freeze, then land as a wall of
+        text. <strong>{SITE_NAME} was built from the right column.</strong>
+      </p>
+    </Fragment>
+    <Block>
+      <TrafficShapes />
+      <Button href={ARTICLE.href}>{ARTICLE.label} →</Button>
+    </Block>
+  </Section>
 
   <Section
     id="what"
     eyebrow={`What ${SITE_NAME} is`}
-    lead={`${SITE_NAME} is a streaming server specialized in a single task: relaying LLM output from application backends to browsers.`}
+    lead={`${SITE_NAME} is a streaming server specialized in a single task: relaying LLM output from application backends to browsers. Its central idea is the stream: one answer from one agent, with a beginning and an end.`}
   >
     <Fragment slot="title">Doing one thing is what makes it <em>fast</em>.</Fragment>
     <RuledGrid slot="aside" items={steps} variant="display" numbered />
@@ -147,8 +175,8 @@ const contract = [
       <Stat size="lg" value={String(LOST_ON_RECONNECT)} label="Events lost on reconnect" />
       <p>
         In the benchmark, {RUN.disconnects} lost its connection mid-answer. At {formatNumber(IQ.twoVcpus.runs)} concurrent
-        runs, {IQ.twoVcpus.reconnected} browsers reconnected, and every one of them got back every event it had
-        missed: <strong>{LOST_ON_RECONNECT} events lost</strong>.
+        runs, {formatNumber(IQ.twoVcpus.reconnected)} browsers reconnected, and every one of them got back every event
+        it had missed: <strong>{LOST_ON_RECONNECT} events lost</strong>.
       </p>
     </Grid>
   </Section>
@@ -158,19 +186,24 @@ const contract = [
     <FeatureColumns items={savings} />
     <Block lead={`Replay is only half of it. ${SITE_NAME} also guarantees that every browser learns how the answer ended, even one that reconnects too late.`}>
       <Fragment slot="title">A complete contract for <em>every answer</em>.</Fragment>
-      <RuledGrid items={contract} min="sm" variant="display" />
+      <RuledGrid items={contract} variant="display" />
     </Block>
   </Section>
 
   <CtaBand>Ship answers that survive <em>every dropped connection</em>.</CtaBand>
 
   <Section id="different" tone="soft" eyebrow="Specialized, not general purpose">
-    <Fragment slot="title">Why events broadcasting servers can't do this at {`${SITE_NAME} `}<em>speed</em>.</Fragment>
+    <Fragment slot="title">Why broadcasting servers can’t replay at <em>full speed</em>.</Fragment>
+    <p slot="aside" class="lede highlight">
+      Broadcasting servers have channels, or topics, which live indefinitely, and events, which are delivered and
+      forgotten. They have no idea where an answer begins or ends, so a browser that comes back has nothing to catch
+      up from, unless every event also goes into a history.
+    </p>
     <Block eyebrow="When a browser reconnects mid-answer">
       <Rows>
         <Row title={SITE_NAME}>
           <p>
-            Resumes from the exact event it missed, from memory, at full speed: {oneVcpu} events/s on one vCPU.
+            Resumes from the exact event it missed, from memory, at full speed: up to {oneVcpu} events/s on one vCPU.
           </p>
         </Row>
         <Row title={`${COMPETITORS.join(', ')} (default)`}>
@@ -183,30 +216,36 @@ const contract = [
           <p>
             Can resume, but writes every event to a database file before relaying it. It never
             passed <strong>{MERCURE_HISTORY_PEAK} events per second</strong>, and at just {lightLoad} concurrent runs
-            its p99 latency was <strong>{Math.floor(atLightLoad.mercureHistory.p99Ms / 1000)} seconds</strong>.
+            its p99 latency was <strong>{Math.floor(atLightLoad.mercureHistory.p99Ms / 1000)} seconds</strong>. And
+            the conversation stays in that history for as long as it is kept: one more place to secure, and to declare in
+            your privacy policy.
           </p>
         </Row>
       </Rows>
     </Block>
     <Claim>
-      <Fragment slot="quote">General-purpose broadcasting servers make you choose: speed without replay <em>(expensive)</em>, or replay without speed <em>(even more expensive)</em>.</Fragment>
-      <Block lead={`${SITE_NAME} keeps every running answer in memory, for as long as it is being written and no longer, so replay costs nothing on the hot path: no disk, no database, no broker. That is how it resumes a browser within milliseconds of reconnecting while relaying tens of thousands of events per second.`}>
-        <Button href={PAGES.performance}>Specialization vs general purpose →</Button>
+      <Fragment slot="quote">Broadcasting servers make you choose: speed without replay <em>(expensive)</em>, or replay without speed <em>(even more expensive)</em>.</Fragment>
+      <Block lead={`${SITE_NAME} keeps every running answer in memory, for as long as it is being written and no longer, so replay costs nothing on the hot path: no disk, no database, no broker, and no conversation log to keep. That is how it resumes a browser within milliseconds of reconnecting while relaying over a hundred thousand events per second on a single vCPU.`}>
+        <Button href={PAGES.performance}>Broadcasting vs streaming, measured →</Button>
       </Block>
     </Claim>
+    <Block
+      eyebrow="When broadcasting is still the right choice"
+      lead={`Notifications, presence and live dashboards, where one event reaches many browsers, are what broadcasting services do best, and ${SITE_NAME} doesn’t try to replace them. Many apps run both: a broadcaster for what happens around the chat, ${SITE_NAME} for the agent’s answers.`}
+    />
   </Section>
 
   <Section
     tone="ink"
-    lead={`${SITE_NAME} runs as a single process on one CPU, or as a cluster that uses every CPU of the machine, and scales with them.`}
+    lead={`${SITE_NAME} is one process that puts every CPU of the machine to work, and scales with them.`}
   >
     <Fragment slot="title">Performance and <em>scalability</em>.</Fragment>
     <Block>
       <Grid min="sm">
-        <Stat value={oneVcpu} unit="/s" label="Events relayed on one vCPU" accent />
-        <Stat value={String(IQ.twoVcpus.cpuPerEventUs)} unit="µs" label="CPU per event, TLS included" />
-        <Stat value={formatNumber(IQ.twoVcpus.eventsPerSecond)} unit="/s" label="Events relayed on two vCPUs" />
-        <Stat value={`${TWO_VCPU_MULTIPLE.reverb}×`} label={`What ${REVERB_SHORT} moved on the same two vCPUs`} />
+        <Stat value={oneVcpu} unit="/s" label="Peak events relayed on one vCPU" accent />
+        <Stat value={String(IQ.oneVcpu.cpuPerEventUs)} unit="µs" label="CPU per event, without TLS" />
+        <Stat value={formatNumber(IQ.twoVcpus.peakEventsPerSecond)} unit="/s" label="Peak events relayed on two vCPUs" />
+        <Stat value={`${ONE_VCPU_MULTIPLE.mercure}×`} label={`What ${MERCURE}, the fastest of the others, moved on the same vCPU`} />
       </Grid>
       <Button href={PAGES.performance}>See the full benchmark →</Button>
     </Block>
@@ -244,3 +283,10 @@ const contract = [
     <Fragment slot="title">Deliver the agentic experience <em>your users expect</em>.</Fragment>
   </PageHero>
 </BaseLayout>
+
+<style lang="scss">
+  // A section's key statement: a lede, in full ink rather than the lede's muted grey.
+  .highlight {
+    color: var(--fg1);
+  }
+</style>

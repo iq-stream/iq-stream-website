@@ -8,7 +8,7 @@ const cost = (amount: number) => `≈ $${formatNumber(amount)}`;
 
 const rows = [
   {
-    label: 'CPU per event (measured)',
+    label: 'CPU per event (measured, TLS aside)',
     iq: `${Math.round(iq.cpuPerEventUs)} µs`,
     other: `${Math.round(other.cpuPerEventUs)} µs`,
   },
@@ -47,7 +47,7 @@ const rows = [
         <tr>
           <td></td>
           <th scope="col" class="ours" data-tone="ink">{SITE_NAME}</th>
-          <th scope="col">Fastest general-purpose server tested</th>
+          <th scope="col">Fastest broadcasting server tested</th>
         </tr>
       </thead>
       <tbody>

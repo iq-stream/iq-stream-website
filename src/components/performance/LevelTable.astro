@@ -4,6 +4,7 @@ import {
   COMPETITOR_KEYS,
   DELIVERY_THRESHOLD,
   HOLD,
+  heldEventsPerSecond,
   type IqLevel,
   type Level,
   type Measure,
@@ -12,7 +13,7 @@ import {
 import { SITE_NAME } from '../../consts/site';
 import { formatNumber } from '../../utils/format';
 
-// One machine, load by load: the general-purpose servers at each of the benchmark's levels, and IQ-Stream at the
+// One machine, load by load: the broadcasting servers at each of the benchmark's levels, and IQ-Stream at the
 // most it held, in order of concurrent runs.
 interface Props {
   title: string;
@@ -55,17 +56,18 @@ const competitorRows = ({ results }: Level): Row[] =>
     };
   });
 
-// IQ-Stream held its level: at least HOLD's share delivered, with a p99 under HOLD's.
+// IQ-Stream held its level: at least HOLD's share delivered, so at least that share of the offered events per second,
+// with a p99 under HOLD's.
 const iqRow: Row = {
   key: 'iq',
   cells: [
     `≥ ${HOLD.deliveredPct}%`,
-    `${iq.approximate ? '≈ ' : ''}${formatNumber(iq.eventsPerSecond)}`,
+    `≥ ${formatNumber(heldEventsPerSecond(iq))}`,
     NONE,
     us(iq.cpuPerEventUs),
     NONE,
     `< ${HOLD.p99Ms} ms`,
-    iq.missedPct === undefined ? NONE : iq.missedPct === 0 ? '0' : `${iq.missedPct.toFixed(1)}%`,
+    iq.missedPct === 0 ? '0' : `${iq.missedPct.toFixed(1)}%`,
   ],
 };
 

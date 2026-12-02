@@ -33,7 +33,7 @@ const lightLoad = ONE_VCPU[0].runs;
 const savings = [
   {
     title: 'Fewer servers.',
-    text: `${CPU_ADVANTAGE.min} to ${CPU_ADVANTAGE.max} times less CPU per event than general-purpose servers, and up to ${TWO_VCPU_MULTIPLE.reverb} times more events on the same two vCPUs.`,
+    text: `${CPU_ADVANTAGE.min} to ${CPU_ADVANTAGE.max} times less CPU per event than broadcasting servers, TLS aside, and up to ${TWO_VCPU_MULTIPLE.reverb} times more events on the same two vCPUs.`,
   },
   {
     title: 'Fewer components.',
@@ -83,7 +83,7 @@ const operations = [
   '<strong>Health checks</strong> for load balancers and orchestrators out of the box.',
   '<strong>Structured JSON logs</strong> that never contain tokens, secrets or the content of your customers’ answers.',
   '<strong>Mirrorable and air-gap friendly</strong>: copy the image, with its signatures, into a private registry or carry it into an isolated network.',
-  '<strong>One process or every CPU</strong>: a single setting switches between the two modes.',
+  '<strong>One process, every CPU</strong>: a worker thread per CPU by default, and a single setting to use fewer.',
 ].map((text) => ({ text }));
 ---
 
@@ -99,8 +99,8 @@ const operations = [
       { label: 'See the numbers →', href: '#margin' },
     ]}
     metrics={[
-      { value: `≈ ${formatNumber(RUNS_ON_ONE_VCPU)}`, label: 'Concurrent agent runs on one vCPU' },
-      { value: `< ${GENERAL_PURPOSE_LIMIT}`, label: 'Where general-purpose servers fall behind' },
+      { value: formatNumber(RUNS_ON_ONE_VCPU), label: 'Concurrent agent runs on one vCPU' },
+      { value: `< ${GENERAL_PURPOSE_LIMIT}`, label: 'Where broadcasting servers fall behind' },
       { value: '0', label: 'Brokers, databases or disks in the data path' },
     ]}
   >
@@ -111,9 +111,8 @@ const operations = [
     <Fragment slot="title">The same hardware carries several times the <em>customers</em>.</Fragment>
     <Fragment slot="aside">
       <p>
-        A service like this is priced per customer and run per CPU. {SITE_NAME} serves
-        around {formatNumber(RUNS_ON_ONE_VCPU)} concurrent agent runs on a single vCPU, where general-purpose servers fall
-        behind before {GENERAL_PURPOSE_LIMIT}, and the margin per customer grows accordingly.
+        A service like this is priced per customer and run per CPU. {SITE_NAME} holds {formatNumber(RUNS_ON_ONE_VCPU)} concurrent
+        agent runs on a single vCPU, where event broadcasting servers fall behind before {GENERAL_PURPOSE_LIMIT}, and the margin per customer grows accordingly.
       </p>
       <p>
         Take an AI product with <strong>{formatNumber(SIZING.concurrentRuns)} agent runs streaming at the same
@@ -122,8 +121,10 @@ const operations = [
       </p>
     </Fragment>
     <CostTable>
-      Both figures were measured on the same two vCPUs, answering HTTPS, each server at the most concurrent runs it
-      held: {SITE_NAME} with replay, and {MERCURE}, the fastest general-purpose server tested, without it. {listAnd([SOKETI, REVERB_SHORT])}
+      Both figures were measured on the same two vCPUs, each server at the most concurrent runs it held: {SITE_NAME}
+      with replay, and {MERCURE}, the fastest broadcasting server tested, without it. {MERCURE}’s includes TLS, which it
+      answers itself; {SITE_NAME}’s leaves it out, as it runs behind a proxy that holds the certificate, so budget that
+      proxy’s CPU on top. {listAnd([SOKETI, REVERB_SHORT])}
       cost two to four times as much CPU per event as {MERCURE}. Adding replay
       makes things much worse: with history on, {MERCURE} never passed {MERCURE_HISTORY_PEAK} events per second, and could
       not keep up even with {lightLoad} concurrent runs.

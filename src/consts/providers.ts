@@ -3,7 +3,7 @@ import { COMPETITOR_KEYS, HOLD, IQ, ONE_VCPU, RUN, SUMMARY, TWO_VCPUS } from './
 /** Concurrent agent runs IQ-Stream serves on one vCPU. */
 export const RUNS_ON_ONE_VCPU = IQ.oneVcpu.runs;
 
-/** The first of the benchmark's levels on one vCPU at which every general-purpose server had fallen behind. */
+/** The first of the benchmark's levels on one vCPU at which every broadcasting server had fallen behind. */
 export const GENERAL_PURPOSE_LIMIT = ONE_VCPU.find(({ results }) =>
   COMPETITOR_KEYS.every((key) => results[key].delivered < HOLD.deliveredPct || results[key].p99Ms >= HOLD.p99Ms),
 )!.runs;
@@ -27,7 +27,7 @@ function size(cpuPerEventUs: number, runsOnTwoVcpus: number) {
   return { cpuPerEventUs, runsOnTwoVcpus, busyCpus, vCpus, monthlyCost: vCpus * VCPU_MONTHLY_PRICE };
 }
 
-// The fastest general-purpose server tested, on the same two vCPUs, at the load it still kept up with.
+// The fastest broadcasting server tested, on the same two vCPUs, at the load it still kept up with.
 const mercure = SUMMARY.find(({ key }) => key === 'mercure')!;
 const mercureHeld = TWO_VCPUS.find(({ runs }) => runs === mercure.twoVcpus.runs)!;
 
