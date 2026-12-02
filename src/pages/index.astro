@@ -48,12 +48,8 @@ const steps = [
     text: `${SITE_NAME} fans it out to the browsers watching that answer over Server-Sent Events, the standard the browser already knows. The built-in <code>EventSource</code> is the whole client.`,
   },
   {
-    title: 'Hold',
+    title: 'Replay',
     text: `While the answer is being generated, ${SITE_NAME} keeps it in memory, so any browser that reconnects resumes exactly where it left off, and the user never notices.`,
-  },
-  {
-    title: 'Let go',
-    text: `When the answer ends, ${SITE_NAME} lets it go. Your backend already has the result. ${SITE_NAME} carries it only while it is being written.`,
   },
 ];
 
@@ -119,8 +115,7 @@ const contract = [
   >
     <Fragment slot="title">Stream LLM tokens. <br><em>Nothing else.</em> <br>Better than anything else.</Fragment>
     <p>
-      It delivers {THROUGHPUT_MULTIPLE.min} to {THROUGHPUT_MULTIPLE.max} times as many events per CPU as general-purpose real-time servers. When a
-      user’s connection drops, {SITE_NAME} picks up exactly where it stopped, and the user never notices.
+      It delivers {THROUGHPUT_MULTIPLE.max} times as many events per CPU as traditional events broadcast servers.
     </p>
   </PageHero>
 
@@ -170,7 +165,7 @@ const contract = [
   <CtaBand>Ship answers that survive <em>every dropped connection</em>.</CtaBand>
 
   <Section id="different" tone="soft" eyebrow="Specialized, not general purpose">
-    <Fragment slot="title">Why general-purpose servers can’t do this at {`${SITE_NAME} `}<em>speed</em>.</Fragment>
+    <Fragment slot="title">Why events broadcasting servers can't do this at {`${SITE_NAME} `}<em>speed</em>.</Fragment>
     <Block eyebrow="When a browser reconnects mid-answer">
       <Rows>
         <Row title={SITE_NAME}>
@@ -194,7 +189,7 @@ const contract = [
       </Rows>
     </Block>
     <Claim>
-      <Fragment slot="quote">General-purpose servers make you choose: speed without replay, or replay without speed.</Fragment>
+      <Fragment slot="quote">General-purpose broadcasting servers make you choose: speed without replay (expensive), or replay without speed (even more expensive).</Fragment>
       <Block lead={`${SITE_NAME} keeps every running answer in memory, for as long as it is being written and no longer, so replay costs nothing on the hot path: no disk, no database, no broker. That is how it resumes a browser within milliseconds of reconnecting while relaying tens of thousands of events per second.`}>
         <Button href={PAGES.performance}>Specialization vs general purpose →</Button>
       </Block>
