@@ -1,0 +1,108 @@
+---
+// The hero's "works with" row: the mark and name of every framework the official libraries plug into,
+// in the order of the libraries below (PHP, JavaScript, Python, the browser), and a link down to them.
+import AgUi from '../../assets/frameworks/ag-ui.svg';
+import Agno from '../../assets/frameworks/agno.svg';
+import CopilotKit from '../../assets/frameworks/copilotkit.svg';
+import CrewAi from '../../assets/frameworks/crewai.svg';
+import Haystack from '../../assets/frameworks/haystack.svg';
+import LangChain from '../../assets/frameworks/langchain.svg';
+import LangGraph from '../../assets/frameworks/langgraph.svg';
+import LlamaIndex from '../../assets/frameworks/llamaindex.svg';
+import Mastra from '../../assets/frameworks/mastra.svg';
+import NeuronAi from '../../assets/frameworks/neuron-ai.svg';
+import Vercel from '../../assets/frameworks/vercel.svg';
+
+interface Props {
+  /** Where the trailing link points: the section with the libraries. */
+  href: string;
+}
+
+const { href } = Astro.props;
+
+const frameworks = [
+  { name: 'Neuron AI', Mark: NeuronAi },
+  { name: 'LangChain', Mark: LangChain },
+  { name: 'LangGraph', Mark: LangGraph },
+  { name: 'Mastra', Mark: Mastra },
+  { name: 'Agno', Mark: Agno },
+  { name: 'CrewAI', Mark: CrewAi },
+  { name: 'LlamaIndex', Mark: LlamaIndex },
+  { name: 'Haystack', Mark: Haystack },
+  { name: 'Vercel AI SDK', Mark: Vercel },
+  { name: 'AG-UI', Mark: AgUi },
+  { name: 'CopilotKit', Mark: CopilotKit },
+];
+---
+
+<div class="works">
+  <p class="label works__label">Works with</p>
+  <ul class="works__list">
+    {
+      frameworks.map(({ name, Mark }) => (
+        <li class="works__item">
+          <Mark class="works__mark" aria-hidden="true" />
+          {name}
+        </li>
+      ))
+    }
+  </ul>
+  <a class="works__link" href={href}>Official libraries →</a>
+</div>
+
+<style lang="scss">
+  // Phones: the names wrap as they fit, the link under them. From lg up the eleven names and the link fill
+  // two even rows of six, so no name is left alone on a line.
+  .works {
+    display: grid;
+    gap: var(--s-4);
+
+    > :global(*) {
+      margin-top: 0;
+    }
+
+    @include up(lg) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--s-4) var(--s-5);
+    }
+  }
+
+  .works__label {
+    grid-column: 1 / -1;
+  }
+
+  .works__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3) var(--s-5);
+
+    @include up(lg) {
+      display: contents;
+    }
+  }
+
+  .works__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-size: var(--t-body-sm);
+    font-weight: var(--weight-medium);
+    line-height: var(--lh-snug);
+    white-space: nowrap;
+    color: var(--fg2);
+  }
+
+  // Each mark is drawn in its own box; 1.15em keeps them level with the names.
+  .works__mark {
+    flex: none;
+    width: auto;
+    height: 1.15em;
+    color: var(--fg1);
+  }
+
+  .works__link {
+    font-size: var(--t-body-sm);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+  }
+</style>
