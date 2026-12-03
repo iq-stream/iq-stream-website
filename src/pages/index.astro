@@ -16,6 +16,7 @@ import Libraries from '../components/home/Libraries.astro';
 import NeuronIQ from '../components/home/NeuronIQ.astro';
 import ReplayChart from '../components/home/ReplayChart.astro';
 import TrafficShapes from '../components/home/TrafficShapes.astro';
+import WorksWith from '../components/home/WorksWith.astro';
 import CtaBand from '../components/CtaBand.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
@@ -124,6 +125,7 @@ const contract = [
       On the same CPU, it delivers {THROUGHPUT_MULTIPLE.min} to {THROUGHPUT_MULTIPLE.max} times as many events as the
       best-known event broadcasting servers.
     </p>
+    <WorksWith slot="strip" href="#frameworks" />
   </PageHero>
 
   <Section id="shapes" eyebrow="Two shapes of real-time traffic">
@@ -155,6 +157,16 @@ const contract = [
     <Fragment slot="title">Doing one thing is what makes it <em>fast</em>.</Fragment>
     <RuledGrid slot="aside" items={steps} variant="display" numbered />
     <DataPath />
+  </Section>
+
+  <Section
+    id="frameworks"
+    tone="soft"
+    eyebrow="Official libraries"
+    lead="For PHP, JavaScript and Python, an official library signs the tokens, holds the connection while the model writes and closes each answer for you. Its adapters publish the runs of the most used agent frameworks in a few lines."
+  >
+    <Fragment slot="title">Ready for the <em>framework you use</em>.</Fragment>
+    <Libraries />
   </Section>
 
   <Section id="replay" tone="ink" eyebrow="Stream replay">
@@ -262,13 +274,6 @@ const contract = [
       <div><span class="tok-k">const </span>stream<span class="tok-p"> = </span><span class="tok-k">new </span>EventSource<span class="tok-p">(</span>watchUrl<span class="tok-p">);</span></div>
       <div>stream<span class="tok-p">.</span>onmessage<span class="tok-p"> = (</span>event<span class="tok-p">) =&gt; </span>render<span class="tok-p">(</span>event<span class="tok-p">.</span>data<span class="tok-p">);</span></div>
     </CodeBlock>
-    <Block
-      eyebrow="Official libraries"
-      lead="For PHP, JavaScript and Python, an official library signs the tokens, holds the connection while the model writes and closes each answer for you. Its adapters publish the runs of the most used agent frameworks in a few lines."
-    >
-      <Fragment slot="title">Ready for the <em>framework you use</em>.</Fragment>
-      <Libraries />
-    </Block>
   </Section>
 
   <PageHero

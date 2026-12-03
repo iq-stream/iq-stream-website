@@ -8,7 +8,7 @@ const CENTS = {
   team_monthly: 7_500,
   business_monthly: 23_500,
   streams_usage: 15,
-  egress_usage: 11,
+  egress_usage: 13,
 } as const;
 
 /** What one app may run, whatever it pays. */
@@ -82,7 +82,7 @@ export const FREE_APP: Limits & { egressGb: number } = {
 /** EUR cents for each concurrent stream above the prepaid ones, at the month's peak. */
 export const EXTRA_STREAM_CENTS = CENTS.streams_usage;
 
-/** EUR cents for each GB of egress above the prepaid ones: what it costs us, passed on. */
+/** EUR cents for each GB of egress above the prepaid ones, the month's total rounded up to the whole GB. */
 export const EXTRA_GB_CENTS = CENTS.egress_usage;
 
 export interface Month {

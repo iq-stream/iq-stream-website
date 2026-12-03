@@ -56,6 +56,11 @@ const hasAside = Astro.slots.has('aside');
             </div>
           )}
         </div>
+        {Astro.slots.has('strip') && (
+          <div class="hero__strip">
+            <slot name="strip" />
+          </div>
+        )}
         {metrics.length > 0 && (
           <Grid min="sm" class="hero__metrics">
             {metrics.map((metric) => (
@@ -132,6 +137,11 @@ const hasAside = Astro.slots.has('aside');
     flex-wrap: wrap;
     gap: var(--s-3);
     margin-top: var(--s-6);
+  }
+
+  // Hero only: a full-width row under the actions, such as the frameworks a product works with.
+  .hero__strip {
+    margin-top: var(--s-7);
   }
 
   .hero__metrics {

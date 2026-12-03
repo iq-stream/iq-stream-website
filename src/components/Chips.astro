@@ -5,13 +5,15 @@ interface Props {
   note?: string;
   /** Strike the items through: things deliberately left out. */
   strike?: boolean;
+  /** lg: names set in the body face, for lists that are the point of their block. */
+  size?: 'md' | 'lg';
   class?: string;
 }
 
-const { items, note, strike = false, class: className } = Astro.props;
+const { items, note, strike = false, size = 'md', class: className } = Astro.props;
 ---
 
-<ul class:list={['chips', { 'chips--strike': strike }, className]}>
+<ul class:list={['chips', { 'chips--strike': strike, 'chips--lg': size === 'lg' }, className]}>
   {items.map((item) => <li class="chip">{item}</li>)}
   {note && <li class="chips__note">{note}</li>}
 </ul>
@@ -43,5 +45,17 @@ const { items, note, strike = false, class: className } = Astro.props;
 
   .chips__note {
     color: var(--fg2);
+  }
+
+  // Filled, not outlined: at this size an outline would read as a button.
+  .chips--lg {
+    font-family: var(--font-body);
+    font-size: var(--t-body-sm);
+    font-weight: var(--weight-medium);
+
+    .chip {
+      border-color: transparent;
+      background: var(--code-bg);
+    }
   }
 </style>
