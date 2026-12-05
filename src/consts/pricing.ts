@@ -58,7 +58,7 @@ export const TEAM: Plan = {
 export const BUSINESS: Plan = {
   name: 'Business',
   cents: CENTS.business_monthly,
-  prepaidStreams: 1_500,
+  prepaidStreams: 2_000,
   prepaidEgressGb: 1_000,
   maxStreams: 5_000,
   subscribersPerStream: 5,
