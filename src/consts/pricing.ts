@@ -48,7 +48,7 @@ export const TEAM: Plan = {
   cents: CENTS.team_monthly,
   prepaidStreams: 500,
   prepaidEgressGb: 250,
-  maxStreams: 2_000,
+  maxStreams: 1_500,
   subscribersPerStream: 3,
   eventKiB: 64,
   streamMinutes: 180,
