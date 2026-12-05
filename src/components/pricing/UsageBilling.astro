@@ -3,10 +3,10 @@
 // monthOf(), so every amount is the one the cloud app would bill.
 import RuledGrid from '../RuledGrid.astro';
 import Section from '../Section.astro';
-import { BUSINESS, EXTRA_GB_CENTS, EXTRA_STREAM_CENTS, HOBBY, TEAM, monthOf, type Plan } from '../../consts/pricing';
+import { BUSINESS, EXTRA_GB_CENTS, HOBBY, TEAM, monthOf, type Plan } from '../../consts/pricing';
 import { formatCents, formatGigabytes, formatNumber, formatUnitPrice, plural } from '../../utils/format';
 
-const extraStream = formatUnitPrice(EXTRA_STREAM_CENTS);
+const extraStream = formatUnitPrice(HOBBY.extraStreamCents);
 const extraGb = formatUnitPrice(EXTRA_GB_CENTS);
 
 const onePast = HOBBY.prepaidStreams + 1;
@@ -15,7 +15,7 @@ const onePastCents = monthOf(HOBBY, onePast, 0).cents;
 const rules = [
   {
     title: 'Your busiest minute.',
-    text: `Every minute, we count the streams your app runs at once. Above the prepaid ones, the month’s highest count costs ${extraStream} a stream: a peak of ${onePast} on ${HOBBY.name} bills ${formatCents(HOBBY.cents)} + ${extraStream} = ${formatCents(onePastCents)}. Streams that run one after another never add up.`,
+    text: `Every minute, we count the streams your app runs at once. Above the prepaid ones, the month’s highest count costs your plan’s price for each extra stream: a peak of ${onePast} on ${HOBBY.name} bills ${formatCents(HOBBY.cents)} + ${extraStream} = ${formatCents(onePastCents)}. Streams that run one after another never add up.`,
   },
   {
     title: 'Egress by the GB.',
@@ -38,7 +38,9 @@ const months = examples.map(({ plan, peak, egressGb }) => {
   const month = monthOf(plan, peak, egressGb);
   const parts = [
     `${formatCents(plan.cents)} ${plan.name}`,
-    ...(month.extraStreams > 0 ? [`${plural(month.extraStreams, 'extra stream')} × ${extraStream}`] : []),
+    ...(month.extraStreams > 0
+      ? [`${plural(month.extraStreams, 'extra stream')} × ${formatUnitPrice(plan.extraStreamCents)}`]
+      : []),
     ...(month.extraGb > 0 ? [`${formatNumber(month.extraGb)} GB × ${extraGb}`] : []),
   ];
 

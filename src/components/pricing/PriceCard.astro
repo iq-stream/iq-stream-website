@@ -3,7 +3,7 @@
 import Button from '../Button.astro';
 import Panel from '../Panel.astro';
 import { GET_STARTED } from '../../consts/site';
-import { EXTRA_GB_CENTS, EXTRA_STREAM_CENTS, type Plan } from '../../consts/pricing';
+import { EXTRA_GB_CENTS, type Plan } from '../../consts/pricing';
 import { formatCents, formatGigabytes, formatMinutes, formatNumber, formatUnitPrice } from '../../utils/format';
 
 interface Props {
@@ -17,9 +17,9 @@ const prepaid = [
   { value: formatGigabytes(plan.prepaidEgressGb), text: 'of egress' },
 ];
 
-// What usage above the prepaid quotas costs, the same on every plan.
+// What usage above the prepaid quotas costs: the stream's price is the plan's, the GB's the same on every plan.
 const extras = [
-  { value: formatUnitPrice(EXTRA_STREAM_CENTS), text: 'for each extra concurrent stream' },
+  { value: formatUnitPrice(plan.extraStreamCents), text: 'for each extra concurrent stream' },
   { value: formatUnitPrice(EXTRA_GB_CENTS), text: 'for each extra GB of egress' },
 ];
 

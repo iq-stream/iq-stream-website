@@ -7,7 +7,9 @@ const CENTS = {
   hobby_monthly: 700,
   team_monthly: 7_500,
   business_monthly: 23_500,
-  streams_usage: 15,
+  hobby_streams_usage: 15,
+  team_streams_usage: 13,
+  business_streams_usage: 11,
   egress_usage: 13,
 } as const;
 
@@ -22,18 +24,21 @@ export interface Limits {
   streamMiB: number;
 }
 
-/** A paid plan: one app's limits, and the streams and egress its monthly price prepays. */
+/** A paid plan: one app's limits, the streams and egress its monthly price prepays, and what a stream above them costs. */
 export interface Plan extends Limits {
   name: string;
   /** EUR cents a month, per app. */
   cents: number;
   prepaidStreams: number;
   prepaidEgressGb: number;
+  /** EUR cents for each concurrent stream above the prepaid ones, at the month's peak. */
+  extraStreamCents: number;
 }
 
 export const HOBBY: Plan = {
   name: 'Hobby',
   cents: CENTS.hobby_monthly,
+  extraStreamCents: CENTS.hobby_streams_usage,
   prepaidStreams: 40,
   prepaidEgressGb: 25,
   maxStreams: 500,
@@ -46,6 +51,7 @@ export const HOBBY: Plan = {
 export const TEAM: Plan = {
   name: 'Team',
   cents: CENTS.team_monthly,
+  extraStreamCents: CENTS.team_streams_usage,
   prepaidStreams: 500,
   prepaidEgressGb: 250,
   maxStreams: 1_500,
@@ -58,6 +64,7 @@ export const TEAM: Plan = {
 export const BUSINESS: Plan = {
   name: 'Business',
   cents: CENTS.business_monthly,
+  extraStreamCents: CENTS.business_streams_usage,
   prepaidStreams: 1_500,
   prepaidEgressGb: 1_000,
   maxStreams: 5_000,
@@ -79,10 +86,7 @@ export const FREE_APP: Limits & { egressGb: number } = {
   egressGb: 5,
 };
 
-/** EUR cents for each concurrent stream above the prepaid ones, at the month's peak. */
-export const EXTRA_STREAM_CENTS = CENTS.streams_usage;
-
-/** EUR cents for each GB of egress above the prepaid ones, the month's total rounded up to the whole GB. */
+/** EUR cents for each GB of egress above the prepaid ones, the month's total rounded up to the whole GB, the same on every plan. */
 export const EXTRA_GB_CENTS = CENTS.egress_usage;
 
 export interface Month {
@@ -100,7 +104,7 @@ export function monthOf(plan: Plan, peakStreams: number, egressGb: number): Mont
   const extraStreams = Math.max(0, Math.min(peakStreams, plan.maxStreams) - plan.prepaidStreams);
   const extraGb = Math.max(0, Math.ceil(egressGb) - plan.prepaidEgressGb);
 
-  return { extraStreams, extraGb, cents: plan.cents + extraStreams * EXTRA_STREAM_CENTS + extraGb * EXTRA_GB_CENTS };
+  return { extraStreams, extraGb, cents: plan.cents + extraStreams * plan.extraStreamCents + extraGb * EXTRA_GB_CENTS };
 }
 
 /** An agent's answers streamed to many people at once, one message per token. */

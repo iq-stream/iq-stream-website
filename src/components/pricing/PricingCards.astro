@@ -5,10 +5,12 @@ import Grid from '../Grid.astro';
 import Section from '../Section.astro';
 import PriceCard from './PriceCard.astro';
 import { CONTACT, GET_STARTED } from '../../consts/site';
-import { EXTRA_GB_CENTS, EXTRA_STREAM_CENTS, FREE_APP, PLANS } from '../../consts/pricing';
-import { formatGigabytes, formatMinutes, formatNumber, formatUnitPrice } from '../../utils/format';
+import { EXTRA_GB_CENTS, FREE_APP, PLANS } from '../../consts/pricing';
+import { formatGigabytes, formatMinutes, formatNumber, formatUnitPrice, listAnd } from '../../utils/format';
 
-const free = `${formatNumber(FREE_APP.maxStreams)} concurrent streams of up to ${formatMinutes(FREE_APP.streamMinutes)} and ${FREE_APP.streamMiB} MiB, ${formatGigabytes(FREE_APP.egressGb)} of egress a month, ${FREE_APP.subscribersPerStream} subscribers per stream and ${FREE_APP.eventKiB} KiB events.`;
+const extraStreams = listAnd(PLANS.map(({ name, extraStreamCents }) => `${formatUnitPrice(extraStreamCents)} on ${name}`));
+
+const free =`${formatNumber(FREE_APP.maxStreams)} concurrent streams of up to ${formatMinutes(FREE_APP.streamMinutes)} and ${FREE_APP.streamMiB} MiB, ${formatGigabytes(FREE_APP.egressGb)} of egress a month, ${FREE_APP.subscribersPerStream} subscribers per stream and ${FREE_APP.eventKiB} KiB events.`;
 ---
 
 <Section id="plans" tone="soft" eyebrow="Plans">
@@ -19,8 +21,8 @@ const free = `${formatNumber(FREE_APP.maxStreams)} concurrent streams of up to $
       your busiest minute: its price prepays streams and egress, and usage covers the rest.
     </p>
     <p>
-      Above the prepaid ones, every plan bills {formatUnitPrice(EXTRA_STREAM_CENTS)} for each extra concurrent stream at
-      the month’s peak, and {formatUnitPrice(EXTRA_GB_CENTS)} per GB. Prices are per app, in EUR, before VAT.
+      Above the prepaid ones, each extra concurrent stream at the month’s peak costs {extraStreams}, and every plan
+      bills {formatUnitPrice(EXTRA_GB_CENTS)} per GB. Prices are per app, in EUR, before VAT.
     </p>
   </Fragment>
 

@@ -1,0 +1,44 @@
+---
+// What a plan buys besides streams and egress: the servers are ours to run. Availability, maintenance
+// and updates, against hosting a streaming server yourself.
+import FeatureColumns from '../FeatureColumns.astro';
+import Section from '../Section.astro';
+import { IQ } from '../../consts/benchmark';
+import { SITE_NAME } from '../../consts/site';
+import { formatNumber } from '../../utils/format';
+
+const benefits = [
+  {
+    eyebrow: 'Availability',
+    title: 'No single server to fail.',
+    text: 'Your apps run on a cluster of machines, not on one server, and the cluster scales horizontally: as traffic grows, we add machines. If one goes down, the others keep serving your apps.',
+  },
+  {
+    eyebrow: 'Maintenance',
+    title: 'Nothing to maintain.',
+    text: 'We provision the machines, patch their operating system, renew the TLS certificates and run the load balancer in front. No capacity to plan, and no one on your team paged at night when a machine fails.',
+  },
+  {
+    eyebrow: 'Updates',
+    title: `Always the latest ${SITE_NAME}.`,
+    text: `New features, performance gains and security fixes reach your apps as we ship them, with the same URL and app keys. No version to track, no upgrade to schedule. One recent build alone took the agent runs one vCPU holds from ${formatNumber(IQ.earlierBuildOneVcpuRuns)} to ${formatNumber(IQ.oneVcpu.runs)}.`,
+  },
+];
+---
+
+<Section id="managed" tone="ink" eyebrow="Managed cloud">
+  <Fragment slot="title">No servers to <em>look after</em>.</Fragment>
+  <Fragment slot="aside">
+    <p>
+      A streaming server you host yourself is one more system your team keeps running: machines to provision, a load
+      balancer and certificates in front, patches to apply, new releases to roll out, and someone on call for the night a
+      machine fails.
+    </p>
+    <p>
+      On our cloud, your apps run on a cluster we operate. Your backend publishes to a URL and your users’ browsers
+      subscribe to it: everything behind that URL is our job, and every plan includes it.
+    </p>
+  </Fragment>
+
+  <FeatureColumns items={benefits} />
+</Section>
