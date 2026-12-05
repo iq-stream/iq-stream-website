@@ -46,7 +46,7 @@ export const HOBBY: Plan = {
 export const TEAM: Plan = {
   name: 'Team',
   cents: CENTS.team_monthly,
-  prepaidStreams: 800,
+  prepaidStreams: 600,
   prepaidEgressGb: 250,
   maxStreams: 2_000,
   subscribersPerStream: 3,
