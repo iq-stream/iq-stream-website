@@ -103,17 +103,6 @@ export function monthOf(plan: Plan, peakStreams: number, egressGb: number): Mont
   return { extraStreams, extraGb, cents: plan.cents + extraStreams * EXTRA_STREAM_CENTS + extraGb * EXTRA_GB_CENTS };
 }
 
-/**
- * What one prepaid stream costs, in EUR cents: the plan's price, less its prepaid egress at the egress
- * price, over its prepaid streams. The cloud app's Plan page shows the same.
- */
-export const prepaidStreamCents = (plan: Plan): number =>
-  (plan.cents - plan.prepaidEgressGb * EXTRA_GB_CENTS) / plan.prepaidStreams;
-
-/** How much less a prepaid stream costs than an extra one, in whole percent rounded down, as the app says it. */
-export const prepaidSaving = (plan: Plan): number =>
-  Math.floor((1 - prepaidStreamCents(plan) / EXTRA_STREAM_CENTS) * 100);
-
 /** An agent's answers streamed to many people at once, one message per token. */
 export const AGENT_BURST = { streams: 500, tokensPerSecond: 70, seconds: 120 };
 

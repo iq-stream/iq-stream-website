@@ -3,7 +3,7 @@
 import Button from '../Button.astro';
 import Panel from '../Panel.astro';
 import { GET_STARTED } from '../../consts/site';
-import { prepaidSaving, prepaidStreamCents, type Plan } from '../../consts/pricing';
+import { EXTRA_GB_CENTS, EXTRA_STREAM_CENTS, type Plan } from '../../consts/pricing';
 import { formatCents, formatGigabytes, formatMinutes, formatNumber, formatUnitPrice } from '../../utils/format';
 
 interface Props {
@@ -15,6 +15,12 @@ const { plan } = Astro.props;
 const prepaid = [
   { value: formatNumber(plan.prepaidStreams), text: 'concurrent streams' },
   { value: formatGigabytes(plan.prepaidEgressGb), text: 'of egress' },
+];
+
+// What usage above the prepaid quotas costs, the same on every plan.
+const extras = [
+  { value: formatUnitPrice(EXTRA_STREAM_CENTS), text: 'for each extra concurrent stream' },
+  { value: formatUnitPrice(EXTRA_GB_CENTS), text: 'for each extra GB of egress' },
 ];
 
 // The most streams at once is the card's eyebrow, the number a plan is picked by.
@@ -47,9 +53,15 @@ const limits = [
         ))
       }
     </ul>
-    <p class="card__note">
-      A prepaid stream costs {formatUnitPrice(prepaidStreamCents(plan))}, {prepaidSaving(plan)}% less than an extra one.
-    </p>
+    <ul class="card__note">
+      {
+        extras.map(({ value, text }) => (
+          <li>
+            <strong>{value}</strong> {text}
+          </li>
+        ))
+      }
+    </ul>
   </div>
 
   <div class="card__group">
@@ -115,6 +127,8 @@ const limits = [
   }
 
   .card__note {
+    display: grid;
+    gap: var(--s-1);
     margin-top: var(--s-3);
     font-size: var(--t-small);
   }
