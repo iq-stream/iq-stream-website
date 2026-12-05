@@ -34,7 +34,7 @@ export interface Plan extends Limits {
 export const HOBBY: Plan = {
   name: 'Hobby',
   cents: CENTS.hobby_monthly,
-  prepaidStreams: 50,
+  prepaidStreams: 40,
   prepaidEgressGb: 25,
   maxStreams: 500,
   subscribersPerStream: 2,
