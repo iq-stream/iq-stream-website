@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { COMPETITORS, FASTEST_MULTIPLE, HOLD, IQ, LOST_ON_RECONNECT, MERCURE, SETUP, THROUGHPUT_MULTIPLE } from '../consts/benchmark';
+import { COMPETITORS, FASTEST, HOLD, IQ, LOST_ON_RECONNECT, SETUP, THROUGHPUT_MULTIPLE } from '../consts/benchmark';
 import { BUSINESS, HOBBY } from '../consts/pricing';
 import { ARCHITECTURES, FRONTEND_PROTOCOLS, LANGUAGES, LIBRARIES } from '../consts/product';
 import { ARTICLE, CONTACT, GET_STARTED, NAV, PAGES, SITE_NAME, SITE_SUMMARY } from '../consts/site';
@@ -26,8 +26,8 @@ export const GET: APIRoute = ({ site }) => {
 - Publish: your backend, typically a queue worker running the agent, sends each chunk of model output as it arrives, over one HTTP request per answer, one JSON line per event, from any language: ${listAnd(LANGUAGES)}, or anything that speaks HTTP.
 - Subscribe: browsers read the stream with the built-in EventSource, with no SDK. ${SITE_NAME} relays events exactly as sent, so it works with ${listOr([...FRONTEND_PROTOCOLS, 'your own format'])}. A browser can connect before or after the backend starts publishing and still gets every event from the first one. Events of up to ${BUSINESS.eventKiB} KiB, depending on the plan, arrive whole and in order.
 - Replay: ${SITE_NAME} keeps each answer in memory while it is being written and drops it when it ends, so the app's database stays the source of truth. A browser that reconnects resumes from the exact event it missed; one that comes back after the end is told so at once. ${LOST_ON_RECONNECT} events were lost on reconnect in the benchmark.
-- Capacity: one process with a worker thread per CPU, with no router, broker or Redis between them. On ${SETUP.cloud} ${SETUP.processor}, it held ${formatNumber(IQ.oneVcpu.runs)} concurrent agent streams on one vCPU and ${formatNumber(IQ.twoVcpus.runs)} on two (at least ${HOLD.deliveredPct}% of events delivered, p99 latency under ${HOLD.p99Ms} ms), peaked at ${formatNumber(IQ.oneVcpu.peakEventsPerSecond)} and ${formatNumber(IQ.twoVcpus.peakEventsPerSecond)} events per second, and spent ${IQ.oneVcpu.cpuPerEventUs} to ${IQ.twoVcpus.cpuPerEventUs} µs of CPU per event.
-- Compared: ${THROUGHPUT_MULTIPLE.min} to ${THROUGHPUT_MULTIPLE.max}× the throughput of event broadcasting servers (${listAnd(COMPETITORS)}) on the same vCPUs, and ${FASTEST_MULTIPLE.min} to ${FASTEST_MULTIPLE.max}× the fastest, ${MERCURE}. ${SITE_NAME}'s figures leave out TLS, which its proxy terminates in production; the others' include it.
+- Capacity: one process with a worker thread per CPU, with no router, broker or Redis between them. On one ${SETUP.cloud} ${SETUP.processor} vCPU, over plain HTTP, it held ${formatNumber(IQ.runs)} concurrent agent streams (at least ${HOLD.deliveredPct}% of events delivered, p99 latency of ${HOLD.p99Ms} ms at most), delivered ${formatNumber(IQ.peakEventsPerSecond)} events per second, and spent ${IQ.cpuPerEventUs.min} to ${IQ.cpuPerEventUs.max} µs of CPU per event.
+- Compared: ${THROUGHPUT_MULTIPLE.min} to ${THROUGHPUT_MULTIPLE.max}× the throughput of event broadcasting servers (${listAnd(COMPETITORS)}) on the same vCPU, and ${FASTEST.multiple}× the fastest, ${FASTEST.name}. Every server answered plain HTTP itself, with no TLS and no proxy in front, so no figure includes the cost of TLS.
 - Multi-tenant: separate credentials, limits and live counters for every app on the same servers.
 - One Docker image for ${listAnd(ARCHITECTURES)}. No database, no Redis, no disk and no message broker.
 

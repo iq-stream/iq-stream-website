@@ -5,17 +5,18 @@ import { formatNumber } from '../../utils/format';
 
 const { iq, generalPurpose: other } = SIZING;
 const cost = (amount: number) => `≈ $${formatNumber(amount)}`;
+const us = (value: number) => `${value < 10 ? value.toFixed(1) : Math.round(value)} µs`;
 
 const rows = [
   {
-    label: 'CPU per event (measured, TLS aside)',
-    iq: `${Math.round(iq.cpuPerEventUs)} µs`,
-    other: `${Math.round(other.cpuPerEventUs)} µs`,
+    label: 'CPU per event (measured)',
+    iq: us(iq.cpuPerEventUs),
+    other: us(other.cpuPerEventUs),
   },
   {
-    label: 'Concurrent runs held on two vCPUs (measured)',
-    iq: formatNumber(iq.runsOnTwoVcpus),
-    other: formatNumber(other.runsOnTwoVcpus),
+    label: 'Concurrent runs held on one vCPU (measured)',
+    iq: formatNumber(iq.runsHeld),
+    other: formatNumber(other.runsHeld),
   },
   { label: 'CPUs busy relaying', iq: `≈ ${iq.busyCpus.toFixed(1)}`, other: `≈ ${other.busyCpus.toFixed(1)}` },
   {
@@ -30,11 +31,11 @@ const rows = [
     other: cost(other.monthlyCost),
     price: true,
   },
-  { label: 'Replay on reconnect', iq: 'Included', other: 'Not included', prose: true },
+  { label: 'Replay on reconnect', iq: 'Included', other: 'None', prose: true },
   {
     label: 'Redis, database or disk needed',
     iq: 'None',
-    other: 'None without replay. Disk for every event with it',
+    other: 'None on one server. A broker such as Redis between several',
     prose: true,
   },
 ];

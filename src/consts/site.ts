@@ -9,7 +9,7 @@ export const COVER = {
   type: 'image/png',
   width: 1450,
   height: 944,
-  alt: 'IQ-Stream: Stream LLM tokens. Nothing else. Better than anything else. 2,500 concurrent agent runs and 161,917 events per second at peak on one vCPU, 0 events lost on reconnect.',
+  alt: 'IQ-Stream: Stream LLM tokens. Nothing else. Better than anything else. 3,500 concurrent agent runs and 148,272 events per second at peak on one vCPU, 0 events lost on reconnect.',
 };
 
 /**

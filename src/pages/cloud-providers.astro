@@ -1,6 +1,5 @@
 ---
 import Block from '../components/Block.astro';
-import ClusterMultiples from '../components/ClusterMultiples.astro';
 import Grid from '../components/Grid.astro';
 import PageHero from '../components/PageHero.astro';
 import Panel from '../components/Panel.astro';
@@ -9,17 +8,18 @@ import Rows from '../components/Rows.astro';
 import RuledGrid from '../components/RuledGrid.astro';
 import Section from '../components/Section.astro';
 import Stat from '../components/Stat.astro';
+import ThroughputMultiples from '../components/ThroughputMultiples.astro';
 import CostTable from '../components/cloud/CostTable.astro';
 import CtaBand from '../components/CtaBand.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   CPU_ADVANTAGE,
+  FASTEST,
   MERCURE,
-  MERCURE_HISTORY_PEAK,
-  ONE_VCPU,
+  MERCURE_HISTORY_LEVEL,
   REVERB_SHORT,
-  SOKETI,
-  TWO_VCPU_MULTIPLE,
+  THROUGHPUT_MULTIPLE,
+  summaryOf,
 } from '../consts/benchmark';
 import { ARCHITECTURES, CUSTOMER_STORES } from '../consts/product';
 import { GENERAL_PURPOSE_LIMIT, PLANS, RUNS_ON_ONE_VCPU, SIZING } from '../consts/providers';
@@ -27,13 +27,13 @@ import { GET_STARTED, PAGES, SITE_NAME } from '../consts/site';
 import { asCode, formatNumber, listAnd, listOr } from '../utils/format';
 
 const architectures = listAnd(asCode(ARCHITECTURES));
-// The benchmark's lightest load on one vCPU.
-const lightLoad = ONE_VCPU[0].runs;
+// Across the levels a server ran, as the benchmark states it.
+const cpuRange = (key: 'mercure' | 'reverb') => `${summaryOf(key).cpuPerEventUs.min} to ${summaryOf(key).cpuPerEventUs.max}`;
 
 const savings = [
   {
     title: 'Fewer servers.',
-    text: `${CPU_ADVANTAGE.min} to ${CPU_ADVANTAGE.max} times less CPU per event than broadcasting servers, TLS aside, and up to ${TWO_VCPU_MULTIPLE.reverb} times more events on the same two vCPUs.`,
+    text: `${CPU_ADVANTAGE.min} to ${CPU_ADVANTAGE.max} times less CPU per event than broadcasting servers, and up to ${THROUGHPUT_MULTIPLE.max} times as many events on the same vCPU.`,
   },
   {
     title: 'Fewer components.',
@@ -121,15 +121,16 @@ const operations = [
       </p>
     </Fragment>
     <CostTable>
-      Both figures were measured on the same two vCPUs, each server at the most concurrent runs it held: {SITE_NAME}
-      with replay, and {MERCURE}, the fastest broadcasting server tested, without it. {MERCURE}’s includes TLS, which it
-      answers itself; {SITE_NAME}’s leaves it out, as it runs behind a proxy that holds the certificate, so budget that
-      proxy’s CPU on top. {listAnd([SOKETI, REVERB_SHORT])}
-      cost two to four times as much CPU per event as {MERCURE}. Adding replay
-      makes things much worse: with history on, {MERCURE} never passed {MERCURE_HISTORY_PEAK} events per second, and could
-      not keep up even with {lightLoad} concurrent runs.
+      Both figures were measured on the same vCPU, over plain HTTP, and each is the most CPU per event the server
+      spent at a level it held: {SITE_NAME} with replay, and {FASTEST.name}, the fastest broadcasting server tested,
+      without it. Neither
+      includes TLS, so budget its CPU on top for both, nor the broker {FASTEST.name} needs between its servers once
+      it runs on more than one. {listAnd([MERCURE, REVERB_SHORT])} cost more CPU per event
+      than {FASTEST.name}: {cpuRange('mercure')} µs and {cpuRange('reverb')}. Adding replay
+      makes things much worse: with history on, {MERCURE} relayed {MERCURE_HISTORY_LEVEL.eventsPerSecond} events per
+      second, and could not keep up even with {MERCURE_HISTORY_LEVEL.runs} concurrent runs.
     </CostTable>
-    <ClusterMultiples eyebrow={`And it keeps scaling: on the same two vCPUs, ${SITE_NAME} moved`} />
+    <ThroughputMultiples eyebrow={`On the same vCPU, ${SITE_NAME} moved`} />
     <Block eyebrow="Where the savings come from">
       <RuledGrid items={savings} min="sm" variant="display" />
     </Block>

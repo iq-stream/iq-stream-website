@@ -2,7 +2,9 @@
 import Block from './Block.astro';
 import Grid from './Grid.astro';
 import Stat from './Stat.astro';
-import { MERCURE, REVERB_SHORT, SOKETI, TWO_VCPU_MULTIPLE } from '../consts/benchmark';
+import { MERCURE, MULTIPLE, REVERB_SHORT, SOKETI } from '../consts/benchmark';
+
+// The most events per second IQ-Stream delivered on one vCPU, against the most each broadcasting server did.
 
 interface Props {
   eyebrow: string;
@@ -11,9 +13,9 @@ interface Props {
 
 const { eyebrow, class: className } = Astro.props;
 const multiples = [
-  { server: MERCURE, value: TWO_VCPU_MULTIPLE.mercure },
-  { server: SOKETI, value: TWO_VCPU_MULTIPLE.soketi },
-  { server: REVERB_SHORT, value: TWO_VCPU_MULTIPLE.reverb },
+  { server: SOKETI, value: MULTIPLE.soketi },
+  { server: MERCURE, value: MULTIPLE.mercure },
+  { server: REVERB_SHORT, value: MULTIPLE.reverb },
 ];
 ---
 

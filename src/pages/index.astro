@@ -21,14 +21,12 @@ import CtaBand from '../components/CtaBand.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   COMPETITORS,
+  FASTEST,
   IQ,
   LOST_ON_RECONNECT,
   LOST_WITHOUT_REPLAY,
   MERCURE_HISTORY,
-  MERCURE_HISTORY_PEAK,
-  MERCURE,
-  ONE_VCPU,
-  ONE_VCPU_MULTIPLE,
+  MERCURE_HISTORY_LEVEL,
   RUN,
   THROUGHPUT_MULTIPLE,
 } from '../consts/benchmark';
@@ -37,9 +35,7 @@ import { ARTICLE, GET_STARTED, PAGES, SITE_NAME } from '../consts/site';
 import { formatNumber } from '../utils/format';
 import {RUNS_ON_ONE_VCPU} from "../consts/providers.ts";
 
-const oneVcpu = formatNumber(IQ.oneVcpu.peakEventsPerSecond);
-// The benchmark's lightest load on one vCPU.
-const { runs: lightLoad, results: atLightLoad } = ONE_VCPU[0];
+const oneVcpu = formatNumber(IQ.peakEventsPerSecond);
 
 const steps = [
   {
@@ -186,8 +182,8 @@ const contract = [
     <Grid min="lg" align="end">
       <Stat size="lg" value={String(LOST_ON_RECONNECT)} label="Events lost on reconnect" />
       <p>
-        In the benchmark, {RUN.disconnects} lost its connection mid-answer. At {formatNumber(IQ.twoVcpus.runs)} concurrent
-        runs, {formatNumber(IQ.twoVcpus.reconnected)} browsers reconnected, and every one of them got back every event
+        In the benchmark, {RUN.disconnects} lost its connection mid-answer. At {formatNumber(IQ.runs)} concurrent
+        runs, {formatNumber(IQ.reconnectedAtMost)} browsers reconnected, and every one of them got back every event
         it had missed: <strong>{LOST_ON_RECONNECT} events lost</strong>.
       </p>
     </Grid>
@@ -226,9 +222,10 @@ const contract = [
         </Row>
         <Row title={MERCURE_HISTORY}>
           <p>
-            Can resume, but writes every event to a database file before relaying it. It never
-            passed <strong>{MERCURE_HISTORY_PEAK} events per second</strong>, and at just {lightLoad} concurrent runs
-            its p99 latency was <strong>{Math.floor(atLightLoad.mercureHistory.p99Ms / 1000)} seconds</strong>. And
+            Can resume, but writes every event to a database file before relaying it. At
+            just {MERCURE_HISTORY_LEVEL.runs} concurrent runs it relayed <strong>{MERCURE_HISTORY_LEVEL.eventsPerSecond} events
+            per second</strong>, {MERCURE_HISTORY_LEVEL.delivered}% of those offered, and its p99 latency
+            was <strong>{Math.floor(MERCURE_HISTORY_LEVEL.p99Ms / 1000)} seconds</strong>. And
             the conversation stays in that history for as long as it is kept: one more place to secure, and to declare in
             your privacy policy.
           </p>
@@ -255,9 +252,9 @@ const contract = [
     <Block>
       <Grid min="sm">
         <Stat value={oneVcpu} unit="/s" label="Peak events relayed on one vCPU" accent />
-        <Stat value={String(IQ.oneVcpu.cpuPerEventUs)} unit="µs" label="CPU per event, without TLS" />
-        <Stat value={formatNumber(IQ.twoVcpus.peakEventsPerSecond)} unit="/s" label="Peak events relayed on two vCPUs" />
-        <Stat value={`${ONE_VCPU_MULTIPLE.mercure}×`} label={`What ${MERCURE}, the fastest of the others, moved on the same vCPU`} />
+        <Stat value={formatNumber(RUNS_ON_ONE_VCPU)} unit="runs" label="Concurrent agent runs held on one vCPU" />
+        <Stat value={String(IQ.cpuPerEventUs.max)} unit="µs" label="CPU per event, at most" />
+        <Stat value={`${FASTEST.multiple}×`} label={`What ${FASTEST.name}, the fastest of the others, moved on the same vCPU`} />
       </Grid>
       <Button href={PAGES.performance}>See the full benchmark →</Button>
     </Block>

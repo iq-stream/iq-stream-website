@@ -3,9 +3,7 @@
 // and updates, against hosting a streaming server yourself.
 import FeatureColumns from '../FeatureColumns.astro';
 import Section from '../Section.astro';
-import { IQ } from '../../consts/benchmark';
 import { SITE_NAME } from '../../consts/site';
-import { formatNumber } from '../../utils/format';
 
 const benefits = [
   {
@@ -21,7 +19,7 @@ const benefits = [
   {
     eyebrow: 'Updates',
     title: `Always the latest ${SITE_NAME}.`,
-    text: `New features, performance gains and security fixes reach your apps as we ship them, with the same URL and app keys. No version to track, no upgrade to schedule. One recent build alone took the agent runs one vCPU holds from ${formatNumber(IQ.earlierBuildOneVcpuRuns)} to ${formatNumber(IQ.oneVcpu.runs)}.`,
+    text: `New features, performance gains and security fixes reach your apps as we ship them, with the same URL and app keys. No version to track, no upgrade to schedule.`,
   },
 ];
 ---

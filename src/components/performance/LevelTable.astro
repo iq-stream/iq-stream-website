@@ -1,80 +1,52 @@
 ---
 import BenchmarkTable from '../BenchmarkTable.astro';
-import {
-  COMPETITOR_KEYS,
-  DELIVERY_THRESHOLD,
-  HOLD,
-  heldEventsPerSecond,
-  type IqLevel,
-  type Level,
-  type Measure,
-  type ServerKey,
-} from '../../consts/benchmark';
-import { SITE_NAME } from '../../consts/site';
+import { DELIVERY_THRESHOLD, LEVELS, SERVERS, SERVER_KEYS, holds, type Measure } from '../../consts/benchmark';
 import { formatNumber } from '../../utils/format';
 
-// One machine, load by load: the broadcasting servers at each of the benchmark's levels, and IQ-Stream at the
-// most it held, in order of concurrent runs.
+// One vCPU, load by load: every server at each level it ran, IQ-Stream first. A server's levels stop at the first it
+// clearly fell behind at, so the heavier ones list fewer servers.
 interface Props {
   title: string;
   caption: string;
-  servers: Record<ServerKey, string>;
-  levels: Level[];
-  iq: IqLevel;
   note?: string;
   class?: string;
 }
 
-const { title, caption, servers, levels, iq, note, class: className } = Astro.props;
+const { title, caption, note, class: className } = Astro.props;
 
-// A figure the runs did not report, or Missed for a server too far behind for it to mean anything.
+// Missed for a server too far behind for it to mean anything.
 const NONE = '–';
-const us = (value?: number) => (value === undefined ? NONE : `${value} µs`);
+const us = (value: number) => `${value < 10 ? value.toFixed(1) : value} µs`;
 const latency = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
-const missed = ({ delivered, missedPct }: Measure) =>
-  delivered < DELIVERY_THRESHOLD || missedPct === undefined ? NONE : `${missedPct.toFixed(1)}%`;
-
-interface Row {
-  key: ServerKey;
-  cells: string[];
-}
-
-const competitorRows = ({ results }: Level): Row[] =>
-  COMPETITOR_KEYS.map((key) => {
-    const result = results[key];
-    return {
-      key,
-      cells: [
-        `${result.delivered}%`,
-        formatNumber(result.eventsPerSecond),
-        `${result.cpuPct}%`,
-        us(result.cpuPerEventUs),
-        `${result.memoryPerRunKib} KiB`,
-        latency(result.p99Ms),
-        missed(result),
-      ],
-    };
-  });
-
-// IQ-Stream held its level: at least HOLD's share delivered, so at least that share of the offered events per second,
-// with a p99 under HOLD's.
-const iqRow: Row = {
-  key: 'iq',
-  cells: [
-    `≥ ${HOLD.deliveredPct}%`,
-    `≥ ${formatNumber(heldEventsPerSecond(iq))}`,
-    NONE,
-    us(iq.cpuPerEventUs),
-    NONE,
-    `< ${HOLD.p99Ms} ms`,
-    iq.missedPct === 0 ? '0' : `${iq.missedPct.toFixed(1)}%`,
-  ],
+const missed = ({ delivered, missedPct }: Measure) => {
+  if (delivered < DELIVERY_THRESHOLD || missedPct === undefined) return NONE;
+  return missedPct === 0 ? '0' : `${missedPct.toFixed(2)}%`;
 };
 
-const groups = [
-  ...levels.map((level) => ({ ...level, isIq: false, rows: competitorRows(level) })),
-  { ...iq, isIq: true, rows: [iqRow] },
-].sort((a, b) => a.runs - b.runs);
+const groups = LEVELS.map(({ runs, offeredEventsPerSecond, results }) => ({
+  runs,
+  offeredEventsPerSecond,
+  rows: SERVER_KEYS.flatMap((key) => {
+    const result = results[key];
+    if (!result) return [];
+    return [
+      {
+        key,
+        cells: [
+          holds(result) ? 'Yes' : 'No',
+          `${result.delivered}%`,
+          missed(result),
+          formatNumber(result.eventsPerSecond),
+          `${result.cpuPct}%`,
+          us(result.cpuPerEventUs),
+          `${result.peakMemoryMib} MiB`,
+          latency(result.p50Ms),
+          latency(result.p99Ms),
+        ],
+      },
+    ];
+  }),
+}));
 ---
 
 <BenchmarkTable title={title} caption={caption} note={note} wide class={className}>
@@ -83,17 +55,19 @@ const groups = [
       <tr>
         <th scope="col" class="start">Concurrent runs</th>
         <th scope="col" class="start">Server</th>
+        <th scope="col">Holds</th>
         <th scope="col">Delivered</th>
+        <th scope="col">Missed</th>
         <th scope="col">Events/s</th>
         <th scope="col">CPU</th>
         <th scope="col">CPU per event</th>
-        <th scope="col">Memory per run</th>
+        <th scope="col">Peak memory</th>
+        <th scope="col">p50 latency</th>
         <th scope="col">p99 latency</th>
-        <th scope="col">Missed</th>
       </tr>
     </thead>
     {
-      groups.map(({ runs, offeredEventsPerSecond, isIq, rows }) => (
+      groups.map(({ runs, offeredEventsPerSecond, rows }) => (
         <tbody>
           {rows.map(({ key, cells }, index) => (
             <tr class:list={{ 'is-iq': key === 'iq' }}>
@@ -101,10 +75,9 @@ const groups = [
                 <th scope="rowgroup" rowspan={rows.length}>
                   {formatNumber(runs)}
                   <small>{formatNumber(offeredEventsPerSecond)} events/s offered</small>
-                  {isIq && <small>{SITE_NAME}’s limit</small>}
                 </th>
               )}
-              <th scope="row">{servers[key]}</th>
+              <th scope="row">{SERVERS[key]}</th>
               {cells.map((cell) => (
                 <td>{cell}</td>
               ))}

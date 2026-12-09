@@ -1,9 +1,10 @@
 ---
 import BenchmarkTable from '../BenchmarkTable.astro';
-import { REPLAY, SERVERS, SUMMARY, type Capacity } from '../../consts/benchmark';
+import { IQ, REPLAY, SERVERS, SUMMARY, type Summary } from '../../consts/benchmark';
 import { formatNumber } from '../../utils/format';
 
-// Every server on both machines: how many concurrent runs it holds, and the most events per second it delivered.
+// Every server on one vCPU: how many concurrent runs it holds, the first level that did not hold, and the most events
+// per second it delivered.
 interface Props {
   title: string;
   caption: string;
@@ -13,39 +14,38 @@ interface Props {
 
 const { title, caption, note, class: className } = Astro.props;
 
-const holds = ({ runs, under }: Capacity) => `${under ? 'under ' : ''}${formatNumber(runs)}${under ? '' : ' runs'}`;
-const events = ({ eventsPerSecond }: Capacity) => formatNumber(eventsPerSecond);
-const cpu = ({ min, max }: { min: number; max: number }) => `${min === max ? min : `${min}–${max}`} µs`;
+const latency = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
+const holds = ({ runs, under }: Summary) => `${under ? 'under ' : ''}${formatNumber(runs)}${under ? '' : ' runs'}`;
+const behind = ({ behind }: Summary) =>
+  behind
+    ? `${formatNumber(behind.runs)} runs: ${behind.delivered}% delivered, p99 ${latency(behind.p99Ms)}`
+    : `none, up to ${formatNumber(IQ.runs)} runs`;
+const us = (value: number) => (value < 10 ? value.toFixed(1) : String(value));
+const cpu = ({ min, max }: Summary['cpuPerEventUs']) => `${min === max ? us(min) : `${us(min)}–${us(max)}`} µs`;
 ---
 
 <BenchmarkTable title={title} caption={caption} note={note} class={className}>
   <table>
     <thead>
       <tr>
-        <th scope="col" rowspan="2" class="start">Server</th>
-        <th scope="colgroup" colspan="2">One vCPU</th>
-        <th scope="colgroup" colspan="2">Two vCPUs</th>
-        <th scope="col" rowspan="2">CPU per event, two vCPUs</th>
-        <th scope="col" rowspan="2">Replay</th>
-      </tr>
-      <tr>
+        <th scope="col" class="start">Server</th>
         <th scope="col">Holds</th>
+        <th scope="col">First level that did not hold</th>
         <th scope="col">Most events/s</th>
-        <th scope="col">Holds</th>
-        <th scope="col">Most events/s</th>
+        <th scope="col">CPU per event</th>
+        <th scope="col">Replay</th>
       </tr>
     </thead>
     <tbody>
       {
-        SUMMARY.map(({ key, oneVcpu, twoVcpus, cpuPerEventUs }) => (
-          <tr class:list={{ 'is-iq': key === 'iq' }}>
-            <th scope="row">{SERVERS[key]}</th>
-            <td>{holds(oneVcpu)}</td>
-            <td>{events(oneVcpu)}</td>
-            <td>{holds(twoVcpus)}</td>
-            <td>{events(twoVcpus)}</td>
-            <td>{cpu(cpuPerEventUs)}</td>
-            <td>{REPLAY[key] ? 'Yes' : 'No'}</td>
+        SUMMARY.map((server) => (
+          <tr class:list={{ 'is-iq': server.key === 'iq' }}>
+            <th scope="row">{SERVERS[server.key]}</th>
+            <td>{holds(server)}</td>
+            <td>{behind(server)}</td>
+            <td>{formatNumber(server.eventsPerSecond)}</td>
+            <td>{cpu(server.cpuPerEventUs)}</td>
+            <td>{REPLAY[server.key] ? 'Yes' : 'No'}</td>
           </tr>
         ))
       }

@@ -1,6 +1,6 @@
 import { SITE_NAME } from './site';
 
-// Results of IQ-Stream's benchmark on AWS, as published in iq-rust/bench/README.md.
+// Results of IQ-Stream's benchmark on AWS, as published in the bench/README.md of its repository.
 
 export const MERCURE = 'Mercure';
 export const MERCURE_HISTORY = `${MERCURE} with history`;
@@ -10,21 +10,22 @@ export const SOKETI = 'Soketi';
 export const COMPETITORS = [MERCURE, REVERB, SOKETI];
 
 /**
- * Where the results were measured: each server alone on a VM of the types IQ-Stream Cloud runs, with a memory limit:
- * IQ-Stream's production one, the others' a little more on one vCPU.
+ * Where the results were measured: each server alone on the same one-vCPU VM, with the same memory limit, answering
+ * plain HTTP itself, and the load generator on another VM in the same zone.
  */
 export const SETUP = {
   cloud: 'AWS',
   region: 'eu-central-1',
   processor: 'Graviton4',
-  oneVcpu: { instance: 'c8g.medium', memoryGib: 2, iqMemoryMib: 1_200, othersMemoryMib: 1_804 },
-  twoVcpus: { instance: 'c8g.large', memoryGib: 4, iqMemoryMib: 3_640, othersMemoryMib: 3_640 },
-  loadGenerator: { instance: 'c8g.4xlarge' },
+  server: { instance: 'c8g.medium', memoryGib: 2, memoryLimitMib: 1_500 },
+  /** The most of its CPU the load generator used, in percent. */
+  loadGenerator: { instance: 'c8g.4xlarge', vcpus: 16, maxCpuPct: 20 },
   /** IQ-Stream's batching, as in production: a browser's events may wait this long to leave together. */
   flushIntervalMs: 50,
-  /** When each server's figures were measured, with the same load generator and workload. */
-  iqMeasured: 'December 2026',
-  othersMeasured: 'November 2026',
+  measured: '9 December 2026',
+  /** Each level ran once, for this long. */
+  levelSeconds: 30,
+  versions: { iq: '1.0.0', mercure: '1.1.6', reverb: '1.15.0', soketi: '1.6' },
 };
 
 /** One simulated agent run, as streamed in every test. */
@@ -37,42 +38,36 @@ export const RUN = {
   disconnects: 'one browser in ten',
 };
 
-/** A level holds when at least this share of the events arrives, with a p99 latency under this. */
+/** A level holds when at least this share of the events arrives, with a p99 latency of this at most. */
 export const HOLD = { deliveredPct: 99, p99Ms: 250 };
+
+/** A server's levels stopped at the first that clearly fell behind: under this share, or a p99 latency over this. */
+export const STOP = { deliveredPct: 95, p99Ms: 1_000 };
 
 /** Below this delivery rate the backlog blurs reconnect losses, so they are not reported. */
 export const DELIVERY_THRESHOLD = 90;
 
-export type Competitor = 'mercure' | 'soketi' | 'reverb' | 'mercureHistory';
+export type Competitor = 'soketi' | 'mercure' | 'reverb' | 'mercureHistory';
 export type ServerKey = 'iq' | Competitor;
 
-/** In the order the tables list them: fastest first. */
-export const COMPETITOR_KEYS: Competitor[] = ['mercure', 'soketi', 'reverb', 'mercureHistory'];
+/** In the order the tables list them: by what they hold. */
+export const COMPETITOR_KEYS: Competitor[] = ['soketi', 'mercure', 'reverb', 'mercureHistory'];
+export const SERVER_KEYS: ServerKey[] = ['iq', ...COMPETITOR_KEYS];
 
-/** As the tables name them. Reverb and Soketi answer HTTPS through nginx, which counts as theirs. */
+/** As the tables name them. */
 export const SERVERS: Record<ServerKey, string> = {
   iq: SITE_NAME,
+  soketi: SOKETI,
   mercure: MERCURE,
-  soketi: `${SOKETI} + nginx`,
-  reverb: `${REVERB} + nginx`,
+  reverb: REVERB,
   mercureHistory: `${MERCURE_HISTORY} (Bolt)`,
-};
-
-/**
- * On two vCPUs, IQ-Stream and Mercure run one process on both, and Reverb and Soketi a process per vCPU, with Redis
- * between them.
- */
-export const SCALED_OUT_SERVERS: Record<ServerKey, string> = {
-  ...SERVERS,
-  soketi: `${SOKETI}, scaled out + nginx`,
-  reverb: `${REVERB}, scaled out + nginx`,
 };
 
 /** Servers that resume a browser that reconnects, with what it missed. */
 export const REPLAY: Record<ServerKey, boolean> = {
   iq: true,
-  mercure: false,
   soketi: false,
+  mercure: false,
   reverb: false,
   mercureHistory: true,
 };
@@ -80,243 +75,195 @@ export const REPLAY: Record<ServerKey, boolean> = {
 export interface Measure {
   /** Share of the offered events that reached the browsers, in percent. */
   delivered: number;
-  eventsPerSecond: number;
-  /** Server CPU time, nginx's included, as a share of one vCPU. */
-  cpuPct: number;
-  cpuPerEventUs: number;
-  /** Peak memory beyond what the server used idle, divided by the concurrent runs. */
-  memoryPerRunKib: number;
-  p99Ms: number;
   /** Share of the offered events reconnecting browsers never received. Not reported below DELIVERY_THRESHOLD. */
   missedPct?: number;
+  eventsPerSecond: number;
+  /** The server's CPU time as a share of the vCPU. */
+  cpuPct: number;
+  cpuPerEventUs: number;
+  /** The most the server held during the level. */
+  peakMemoryMib: number;
+  p50Ms: number;
+  p99Ms: number;
 }
 
-/** One of the benchmark's levels, where every server but IQ-Stream ran once. */
+/** One of the benchmark's levels, with the servers that ran at it: each one's stopped at the first it fell behind at. */
 export interface Level {
   runs: number;
   offeredEventsPerSecond: number;
-  results: Record<Competitor, Measure>;
+  results: Partial<Record<ServerKey, Measure>>;
 }
 
-/** On a c8g.medium: 100, 300 and 1,000 concurrent runs. */
-export const ONE_VCPU: Level[] = [
+/** On a c8g.medium, every server over plain HTTP. */
+export const LEVELS: Level[] = [
   {
     runs: 100,
     offeredEventsPerSecond: 4_273,
     results: {
-      mercure: { delivered: 99.8, eventsPerSecond: 4_208, cpuPct: 57, cpuPerEventUs: 136, memoryPerRunKib: 685, p99Ms: 43, missedPct: 1.3 },
-      soketi: { delivered: 100, eventsPerSecond: 4_218, cpuPct: 92, cpuPerEventUs: 218, memoryPerRunKib: 352, p99Ms: 73, missedPct: 1.4 },
-      reverb: { delivered: 45, eventsPerSecond: 1_910, cpuPct: 96, cpuPerEventUs: 501, memoryPerRunKib: 177, p99Ms: 12_100 },
-      mercureHistory: { delivered: 11, eventsPerSecond: 454, cpuPct: 13, cpuPerEventUs: 284, memoryPerRunKib: 487, p99Ms: 57_800 },
+      iq: { delivered: 99.95, missedPct: 0, eventsPerSecond: 4_271, cpuPct: 3, cpuPerEventUs: 6.5, peakMemoryMib: 17, p50Ms: 26, p99Ms: 51 },
+      soketi: { delivered: 99.11, missedPct: 0.84, eventsPerSecond: 4_235, cpuPct: 29, cpuPerEventUs: 68, peakMemoryMib: 86, p50Ms: 0.4, p99Ms: 1.2 },
+      mercure: { delivered: 98.92, missedPct: 1.01, eventsPerSecond: 4_227, cpuPct: 42, cpuPerEventUs: 100, peakMemoryMib: 39, p50Ms: 0.2, p99Ms: 2.1 },
+      reverb: { delivered: 96.89, missedPct: 0.91, eventsPerSecond: 4_140, cpuPct: 99, cpuPerEventUs: 238, peakMemoryMib: 60, p50Ms: 73, p99Ms: 443 },
+      mercureHistory: { delivered: 11, eventsPerSecond: 490, cpuPct: 10, cpuPerEventUs: 201, peakMemoryMib: 33, p50Ms: 16_900, p99Ms: 31_300 },
     },
   },
   {
     runs: 300,
     offeredEventsPerSecond: 12_819,
     results: {
-      mercure: { delivered: 55, eventsPerSecond: 6_976, cpuPct: 94, cpuPerEventUs: 135, memoryPerRunKib: 439, p99Ms: 8_300 },
-      soketi: { delivered: 35, eventsPerSecond: 4_505, cpuPct: 96, cpuPerEventUs: 212, memoryPerRunKib: 221, p99Ms: 18_000 },
-      reverb: { delivered: 15, eventsPerSecond: 1_896, cpuPct: 96, cpuPerEventUs: 505, memoryPerRunKib: 157, p99Ms: 53_400 },
-      mercureHistory: { delivered: 3.6, eventsPerSecond: 460, cpuPct: 13, cpuPerEventUs: 291, memoryPerRunKib: 257, p99Ms: 63_800 },
-    },
-  },
-  {
-    runs: 1_000,
-    offeredEventsPerSecond: 42_729,
-    results: {
-      mercure: { delivered: 16, eventsPerSecond: 6_775, cpuPct: 95, cpuPerEventUs: 140, memoryPerRunKib: 289, p99Ms: 51_300 },
-      soketi: { delivered: 9.8, eventsPerSecond: 4_210, cpuPct: 96, cpuPerEventUs: 227, memoryPerRunKib: 161, p99Ms: 58_900 },
-      reverb: { delivered: 4.3, eventsPerSecond: 1_836, cpuPct: 96, cpuPerEventUs: 523, memoryPerRunKib: 151, p99Ms: 57_800 },
-      mercureHistory: { delivered: 1.1, eventsPerSecond: 463, cpuPct: 14, cpuPerEventUs: 296, memoryPerRunKib: 248, p99Ms: 65_100 },
-    },
-  },
-];
-
-/** On a c8g.large: 200, 600 and 2,000 concurrent runs. */
-export const TWO_VCPUS: Level[] = [
-  {
-    runs: 200,
-    offeredEventsPerSecond: 8_546,
-    results: {
-      mercure: { delivered: 99.8, eventsPerSecond: 8_443, cpuPct: 126, cpuPerEventUs: 149, memoryPerRunKib: 581, p99Ms: 21, missedPct: 1.0 },
-      soketi: { delivered: 77, eventsPerSecond: 6_519, cpuPct: 193, cpuPerEventUs: 296, memoryPerRunKib: 647, p99Ms: 3_300 },
-      reverb: { delivered: 40, eventsPerSecond: 3_381, cpuPct: 192, cpuPerEventUs: 569, memoryPerRunKib: 174, p99Ms: 15_000 },
-      mercureHistory: { delivered: 5.3, eventsPerSecond: 453, cpuPct: 15, cpuPerEventUs: 322, memoryPerRunKib: 308, p99Ms: 61_300 },
+      iq: { delivered: 99.86, missedPct: 0, eventsPerSecond: 12_801, cpuPct: 8, cpuPerEventUs: 6.4, peakMemoryMib: 44, p50Ms: 26, p99Ms: 51 },
+      soketi: { delivered: 98.69, missedPct: 0.99, eventsPerSecond: 12_651, cpuPct: 92, cpuPerEventUs: 73, peakMemoryMib: 71, p50Ms: 1.1, p99Ms: 46 },
+      mercure: { delivered: 79, eventsPerSecond: 10_141, cpuPct: 99, cpuPerEventUs: 97, peakMemoryMib: 67, p50Ms: 939, p99Ms: 4_200 },
+      reverb: { delivered: 32, eventsPerSecond: 4_095, cpuPct: 99, cpuPerEventUs: 243, peakMemoryMib: 61, p50Ms: 7_100, p99Ms: 20_200 },
     },
   },
   {
     runs: 600,
     offeredEventsPerSecond: 25_637,
     results: {
-      mercure: { delivered: 50, eventsPerSecond: 12_852, cpuPct: 190, cpuPerEventUs: 148, memoryPerRunKib: 412, p99Ms: 10_100 },
-      soketi: { delivered: 26, eventsPerSecond: 6_547, cpuPct: 193, cpuPerEventUs: 295, memoryPerRunKib: 283, p99Ms: 28_300 },
-      reverb: { delivered: 13, eventsPerSecond: 3_325, cpuPct: 194, cpuPerEventUs: 582, memoryPerRunKib: 157, p99Ms: 55_500 },
-      mercureHistory: { delivered: 1.8, eventsPerSecond: 459, cpuPct: 15, cpuPerEventUs: 322, memoryPerRunKib: 248, p99Ms: 65_100 },
+      iq: { delivered: 100, missedPct: 0, eventsPerSecond: 25_643, cpuPct: 17, cpuPerEventUs: 6.6, peakMemoryMib: 86, p50Ms: 26, p99Ms: 51 },
+      soketi: { delivered: 49, eventsPerSecond: 12_634, cpuPct: 99, cpuPerEventUs: 78, peakMemoryMib: 81, p50Ms: 3_400, p99Ms: 9_900 },
+    },
+  },
+  {
+    runs: 1_000,
+    offeredEventsPerSecond: 42_729,
+    results: {
+      iq: { delivered: 99.98, missedPct: 0, eventsPerSecond: 42_721, cpuPct: 30, cpuPerEventUs: 7.0, peakMemoryMib: 142, p50Ms: 26, p99Ms: 51 },
     },
   },
   {
     runs: 2_000,
     offeredEventsPerSecond: 85_458,
     results: {
-      mercure: { delivered: 15, eventsPerSecond: 12_781, cpuPct: 194, cpuPerEventUs: 151, memoryPerRunKib: 280, p99Ms: 52_300 },
-      soketi: { delivered: 7.2, eventsPerSecond: 6_161, cpuPct: 194, cpuPerEventUs: 314, memoryPerRunKib: 184, p99Ms: 60_100 },
-      reverb: { delivered: 3.8, eventsPerSecond: 3_257, cpuPct: 195, cpuPerEventUs: 597, memoryPerRunKib: 157, p99Ms: 61_300 },
-      mercureHistory: { delivered: 0.5, eventsPerSecond: 454, cpuPct: 16, cpuPerEventUs: 361, memoryPerRunKib: 247, p99Ms: 65_100 },
+      iq: { delivered: 99.98, missedPct: 0, eventsPerSecond: 85_438, cpuPct: 63, cpuPerEventUs: 7.4, peakMemoryMib: 280, p50Ms: 26, p99Ms: 51 },
+    },
+  },
+  {
+    runs: 2_500,
+    offeredEventsPerSecond: 106_823,
+    results: {
+      iq: { delivered: 100, missedPct: 0, eventsPerSecond: 106_832, cpuPct: 81, cpuPerEventUs: 7.6, peakMemoryMib: 352, p50Ms: 26, p99Ms: 51 },
+    },
+  },
+  {
+    runs: 3_000,
+    offeredEventsPerSecond: 128_187,
+    results: {
+      iq: { delivered: 99.67, missedPct: 0, eventsPerSecond: 127_769, cpuPct: 97, cpuPerEventUs: 7.6, peakMemoryMib: 424, p50Ms: 37, p99Ms: 79 },
+    },
+  },
+  {
+    runs: 3_500,
+    offeredEventsPerSecond: 149_552,
+    results: {
+      iq: { delivered: 99.14, missedPct: 0, eventsPerSecond: 148_272, cpuPct: 96, cpuPerEventUs: 6.5, peakMemoryMib: 492, p50Ms: 59, p99Ms: 113 },
     },
   },
 ];
 
 /**
- * The most IQ-Stream held on one machine, from runs of its own, over plain HTTP, as behind its production proxy, which
- * holds the certificate: they published the level it held (HOLD), its CPU per event there, the browsers that
- * reconnected and what they missed, and the most events per second it delivered at any load, not its CPU share or
- * memory.
+ * Events a browser missed while it reconnected count as arrived: they say what a server keeps, not whether it keeps
+ * up.
  */
-export interface IqLevel {
-  runs: number;
-  offeredEventsPerSecond: number;
-  /** The most it delivered at any load: beyond the level it holds, as for the others. */
-  peakEventsPerSecond: number;
-  /** At the level it holds, without TLS. */
-  cpuPerEventUs: number;
-  missedPct: number;
-  /** Browsers that reconnected at that level. */
-  reconnected: number;
-}
+export const holds = ({ delivered, missedPct = 0, p99Ms }: Measure) =>
+  delivered + missedPct >= HOLD.deliveredPct && p99Ms <= HOLD.p99Ms;
 
-/** Every run offers the same events per second: the benchmark's heaviest level, per run. */
-const offered = (runs: number) => {
-  const heaviest = TWO_VCPUS.at(-1)!;
-  return Math.round((heaviest.offeredEventsPerSecond / heaviest.runs) * runs);
-};
+/** What a server measured at one level. */
+export type Ran = Measure & Pick<Level, 'runs' | 'offeredEventsPerSecond'>;
 
-/**
- * IQ-Stream's levels, found by raising the load until it fell behind: in steps of 250 runs on one vCPU, and of 100 on
- * two, held at both repeats. It was not run at the benchmark's levels.
- */
-export const IQ = {
-  oneVcpu: {
-    runs: 2_500,
-    offeredEventsPerSecond: offered(2_500),
-    peakEventsPerSecond: 161_917,
-    cpuPerEventUs: 9,
-    missedPct: 0,
-    reconnected: 791,
-  },
-  twoVcpus: {
-    runs: 4_100,
-    offeredEventsPerSecond: offered(4_100),
-    peakEventsPerSecond: 220_744,
-    cpuPerEventUs: 11,
-    missedPct: 0,
-    reconnected: 4_801,
-  },
-  /**
-   * The two-vCPU figures come from an earlier build, which read each publish a chunk at a time and held this many runs
-   * on one vCPU, against oneVcpu.runs for today's: today's likely holds more on two vCPUs than they show.
-   */
-  earlierBuildOneVcpuRuns: 2_300,
-} satisfies Record<string, IqLevel | number>;
-
-/** The fewest events per second a level carries when it holds: HOLD's share of what it offers. */
-export const heldEventsPerSecond = ({ offeredEventsPerSecond }: IqLevel) =>
-  Math.floor((offeredEventsPerSecond * HOLD.deliveredPct) / 100);
-
-export const LOST_ON_RECONNECT = 0;
-
-/** Events of one run each reconnecting browser lost, with a server that keeps nothing. */
-export const LOST_WITHOUT_REPLAY = 51;
-
-/**
- * What a server holds on one machine, and the most events per second it delivered there at any load: beyond the
- * level it holds, so more than it serves on time.
- */
-export interface Capacity {
-  runs: number;
-  /** It fell behind at every level, so its limit is under `runs`. */
-  under: boolean;
-  eventsPerSecond: number;
-}
-
-const held = ({ delivered, p99Ms }: Measure) => delivered >= HOLD.deliveredPct && p99Ms < HOLD.p99Ms;
-
-function capacity(levels: Level[], key: Competitor): Capacity {
-  const heldLevels = levels.filter(({ results }) => held(results[key]));
-  return {
-    runs: heldLevels.at(-1)?.runs ?? levels[0].runs,
-    under: heldLevels.length === 0,
-    eventsPerSecond: Math.max(...levels.map(({ results }) => results[key].eventsPerSecond)),
-  };
-}
+/** The levels a server ran at, lightest first. */
+export const levelsOf = (key: ServerKey): Ran[] =>
+  LEVELS.flatMap(({ runs, offeredEventsPerSecond, results }) => {
+    const measure = results[key];
+    return measure ? [{ runs, offeredEventsPerSecond, ...measure }] : [];
+  });
 
 const range = (values: number[]) => ({ min: Math.min(...values), max: Math.max(...values) });
 
 export interface Summary {
   key: ServerKey;
-  oneVcpu: Capacity;
-  twoVcpus: Capacity;
-  /** On two vCPUs: at IQ-Stream's limit, without TLS, and across the benchmark's levels for the others, with it. */
+  /** The highest level it held, or the lowest of the benchmark when it held none. */
+  runs: number;
+  /** It held no level, so its limit is under `runs`. */
+  under: boolean;
+  /** The first level that did not hold: none for a server that held every one it ran. */
+  behind?: Ran;
+  /** The most it delivered at any level, held or not. */
+  eventsPerSecond: number;
+  /** Across the levels it ran. */
   cpuPerEventUs: { min: number; max: number };
+  /** Its highest CPU per event at the levels it held: what to size it by. None for a server that held no level. */
+  heldCpuPerEventUs?: number;
 }
 
-const iqCapacity = ({ runs, peakEventsPerSecond }: IqLevel): Capacity => ({
-  runs,
-  under: false,
-  eventsPerSecond: peakEventsPerSecond,
-});
-
-/** Every server on both machines, IQ-Stream first. */
-export const SUMMARY: Summary[] = [
-  {
-    key: 'iq',
-    oneVcpu: iqCapacity(IQ.oneVcpu),
-    twoVcpus: iqCapacity(IQ.twoVcpus),
-    cpuPerEventUs: range([IQ.twoVcpus.cpuPerEventUs]),
-  },
-  ...COMPETITOR_KEYS.map((key) => ({
+function summarize(key: ServerKey): Summary {
+  const ran = levelsOf(key);
+  const held = ran.filter(holds);
+  return {
     key,
-    oneVcpu: capacity(ONE_VCPU, key),
-    twoVcpus: capacity(TWO_VCPUS, key),
-    cpuPerEventUs: range(TWO_VCPUS.map(({ results }) => results[key].cpuPerEventUs)),
-  })),
-];
+    runs: held.at(-1)?.runs ?? ran[0].runs,
+    under: held.length === 0,
+    behind: ran.find((level) => !holds(level)),
+    eventsPerSecond: Math.max(...ran.map(({ eventsPerSecond }) => eventsPerSecond)),
+    cpuPerEventUs: range(ran.map(({ cpuPerEventUs }) => cpuPerEventUs)),
+    heldCpuPerEventUs: held.length ? Math.max(...held.map(({ cpuPerEventUs }) => cpuPerEventUs)) : undefined,
+  };
+}
 
-const summaryOf = (key: Competitor) => SUMMARY.find((summary) => summary.key === key)!;
+/** Every server, IQ-Stream first. */
+export const SUMMARY: Summary[] = SERVER_KEYS.map(summarize);
 
-/** A competitor's CPU per event across both machines and every level, TLS included. */
-export const cpuPerEventRange = (key: Competitor) =>
-  range([...ONE_VCPU, ...TWO_VCPUS].map(({ results }) => results[key].cpuPerEventUs));
+export const summaryOf = (key: ServerKey) => SUMMARY.find((summary) => summary.key === key)!;
+
+const iq = summaryOf('iq');
+const iqLevels = levelsOf('iq');
+
+/** IQ-Stream held every level it ran: the figures the pages lead with are those of the highest. */
+export const IQ = {
+  runs: iq.runs,
+  /** What it measured at that level. */
+  held: iqLevels.find(({ runs }) => runs === iq.runs)!,
+  levels: iqLevels.length,
+  peakEventsPerSecond: iq.eventsPerSecond,
+  cpuPerEventUs: iq.cpuPerEventUs,
+  /** Memory each concurrent run took, its events included. */
+  memoryPerRunKib: 144,
+  /** Browsers that reconnected to it, over all its levels and at the highest: none missed an event. */
+  reconnected: 3_859,
+  reconnectedAtMost: 1_051,
+};
+
+export const LOST_ON_RECONNECT = 0;
+
+/** Events of one run each reconnecting browser lost, with a server that keeps nothing. */
+export const LOST_WITHOUT_REPLAY = 50;
 
 /** 3.62 → 3.6, 13.77 → 14: one decimal under ten, as the benchmark states them. */
 const multiple = (ratio: number) => (ratio < 10 ? Math.round(ratio * 10) / 10 : Math.round(ratio));
 
-/** The broadcasting servers in their fastest setup: Mercure with history aside. */
-const BROADCASTERS = ['mercure', 'soketi', 'reverb'] as const;
+/** The broadcasting servers in their fastest setup, fastest first: Mercure with history aside. */
+export const BROADCASTERS = ['soketi', 'mercure', 'reverb'] as const;
 type Broadcaster = (typeof BROADCASTERS)[number];
 
-/** On one machine, the most events per second IQ-Stream delivered as a multiple of the most each competitor did. */
-const multiplesOn = (machine: 'oneVcpu' | 'twoVcpus') =>
-  Object.fromEntries(
-    BROADCASTERS.map((key) => [key, multiple(IQ[machine].peakEventsPerSecond / summaryOf(key)[machine].eventsPerSecond)]),
-  ) as Record<Broadcaster, number>;
+/** The most events per second IQ-Stream delivered, as a multiple of the most each broadcasting server did. */
+export const MULTIPLE = Object.fromEntries(
+  BROADCASTERS.map((key) => [key, multiple(IQ.peakEventsPerSecond / summaryOf(key).eventsPerSecond)]),
+) as Record<Broadcaster, number>;
 
-export const ONE_VCPU_MULTIPLE = multiplesOn('oneVcpu');
-export const TWO_VCPU_MULTIPLE = multiplesOn('twoVcpus');
+/** IQ-Stream's throughput as a multiple of broadcasting servers', from the fastest to the slowest. */
+export const THROUGHPUT_MULTIPLE = range(BROADCASTERS.map((key) => MULTIPLE[key]));
 
-/** IQ-Stream's throughput as a multiple of broadcasting servers', on either machine, from the fastest to the slowest. */
-export const THROUGHPUT_MULTIPLE = range([ONE_VCPU_MULTIPLE, TWO_VCPU_MULTIPLE].flatMap((m) => BROADCASTERS.map((key) => m[key])));
+const fastest = BROADCASTERS.reduce((a, b) => (summaryOf(b).eventsPerSecond > summaryOf(a).eventsPerSecond ? b : a));
 
-/** The same, against the fastest of them alone. */
-export const FASTEST_MULTIPLE = range([ONE_VCPU_MULTIPLE.mercure, TWO_VCPU_MULTIPLE.mercure]);
+/** The broadcasting server that delivered the most. */
+export const FASTEST = { ...summaryOf(fastest), name: SERVERS[fastest], multiple: MULTIPLE[fastest] };
 
-/** Times less CPU per event than broadcasting servers, on two vCPUs: IQ-Stream's without TLS, theirs with it. */
+/** Times less CPU per event than broadcasting servers, against the most IQ-Stream spent on one. */
 export const CPU_ADVANTAGE = {
-  min: multiple(summaryOf('mercure').cpuPerEventUs.min / IQ.twoVcpus.cpuPerEventUs),
-  max: multiple(summaryOf('reverb').cpuPerEventUs.max / IQ.twoVcpus.cpuPerEventUs),
+  min: multiple(Math.min(...BROADCASTERS.map((key) => summaryOf(key).cpuPerEventUs.min)) / IQ.cpuPerEventUs.max),
+  max: multiple(Math.max(...BROADCASTERS.map((key) => summaryOf(key).cpuPerEventUs.max)) / IQ.cpuPerEventUs.max),
 };
 
-/** Mercure with history never relayed more than this many events per second, on either machine. */
-export const MERCURE_HISTORY_PEAK = Math.max(
-  summaryOf('mercureHistory').oneVcpu.eventsPerSecond,
-  summaryOf('mercureHistory').twoVcpus.eventsPerSecond,
-);
+/** Mercure with history ran one level, the lightest, and fell behind at it. */
+export const MERCURE_HISTORY_LEVEL = levelsOf('mercureHistory')[0];
