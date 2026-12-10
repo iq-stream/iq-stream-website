@@ -132,12 +132,12 @@ Each line you publish is one event, and the last line closes the stream. The ser
 
 In a real application the worker sends all the events of an answer through a single request, writing each line as the model produces it, instead of opening a new request for every token. There's nothing to pace and no message to count.
 
-## Connecting your PHP backend
+## Connecting your backend
 
-In your application you won't sign tokens by hand. Install the PHP client, which has no dependencies:
+In your application you won't sign tokens by hand. Install the Python client together with its LangChain adapter:
 
 ```bash
-composer require neuron-core/iq-stream-php
+pip install iq-stream-langchain
 ```
 
 Then add four variables to your application's `.env`:
@@ -155,56 +155,67 @@ IQ_STREAM_APP_SECRET=the-same-secret-you-gave-the-server
 
 The two addresses are worth a moment. Cloud providers charge for the data that leaves their network toward the internet, which is called egress. With a hosted real-time service, every token travels over the internet twice, from your worker to the service and from the service to the browser, and both trips end up on a bill. When IQ-Stream runs inside the same private network as your workers, the publishing side never touches the internet. The only traffic that leaves your cloud is the answer on its way to the user.
 
-The request where the user sends a message creates a ticket: a new stream ID, plus the token and the URL the browser needs to read it. It starts the agent in the background, passing along only the stream ID, and returns the ticket to the page:
+The request where the user sends a message creates a ticket: a new stream ID, plus the token and the URL the browser needs to read it. It starts the agent in the background, passing along only the stream ID, and returns the ticket to the page. Here it's a FastAPI route that hands the run to a Celery worker:
 
-```php
-use IQStream\IQClient;
+```python
+from fastapi import FastAPI
+from pydantic import BaseModel
+from iq_stream import IQClient
 
-$iq = IQClient::fromEnvironment();
+from .tasks import answer_chat
 
-// A new stream, and everything the browser needs to read it
-$ticket = $iq->ticket();
+app = FastAPI()
+iq = IQClient()  # reads the IQ_STREAM_* variables
 
-// Run the agent in a queued job, passing only the stream ID
-dispatch(new AnswerChat($chatId, $message, $ticket->streamId->value));
 
-// {"streamId": "...", "token": "...", "url": "...", "expiresAt": ...}
-return json_encode($ticket);
+class MessageIn(BaseModel):
+    message: str
+
+
+@app.post("/chats/{chat_id}/messages")
+def send_message(chat_id: str, body: MessageIn) -> dict:
+    # A new stream, and everything the browser needs to read it
+    ticket = iq.ticket()
+
+    # The job may wait in the queue: keep the stream open for it
+    iq.reserve(ticket.stream_id)
+
+    # Run the agent in a queued job, passing only the stream ID
+    answer_chat.delay(chat_id, body.message, ticket.stream_id)
+
+    # {"streamId": "...", "token": "...", "url": "...", "expiresAt": ...}
+    return ticket.to_dict()
 ```
 
-The job opens a publisher on that stream and sends each chunk as the agent produces it:
+The job opens a publisher on that stream and lets the adapter relay the LangChain agent's run, from the first token to the last tool call:
 
-```php
-use IQStream\IQClient;
-use IQStream\StreamId;
+```python
+from celery import shared_task
+from langchain.agents import create_agent
+from iq_stream import IQClient
+from iq_stream_langchain import publish_run
 
-$publisher = IQClient::fromEnvironment()->publisher(new StreamId($streamId));
+agent = create_agent("anthropic:claude-sonnet-5-5", tools=[search_orders])
 
-foreach ($agent->stream($messages) as $chunk) {
-    $publisher->send(json_encode($chunk)); // reaches the browser right away
-}
 
-$publisher->close(); // tells the browser the answer is complete
+@shared_task
+def answer_chat(chat_id: str, message: str, stream_id: str) -> None:
+    iq = IQClient()
+    question = {"messages": load_history(chat_id) + [{"role": "user", "content": message}]}
+
+    with iq.publisher(stream_id) as publisher:
+        # Every event of the run reaches the browser right away
+        final = publish_run(publisher, agent, question)
+        save_answer(chat_id, final["messages"])
+    # Leaving the block tells the browser the answer is complete,
+    # or that it failed if the agent raised an exception
 ```
 
-`AnswerChat` is your own queued job, and `$agent->stream()` is whatever produces your model's output. Never put the client or the ticket inside the job itself: the client holds your secret, and a queued job waits in its queue as plain data. The stream ID is all the worker needs.
+`search_orders`, `load_history()` and `save_answer()` stand for your own tools and persistence. Save the answer inside the `with` block: the stream closes only after it, so a browser that arrives late always finds the final answer in your database. Never put the client or the ticket inside the job's arguments: the client holds your secret, and a queued job waits in its broker as plain data. The stream ID is all the worker needs.
 
-If you use Neuron AI, you don't even write the loop. The framework has an `IQStreamChannel` that forwards every event of the agent to the stream, so the job becomes:
+IQ-Stream never reads the events it relays, so the format is your choice: AG-UI, the data stream of the Vercel AI SDK, plain text, or your own. The LangChain adapter sends LangGraph's own stream parts by default, the format `useStream` reads, and AG-UI events with the `iq-stream-langchain[ag-ui]` extra. There are adapters with the same shape for LlamaIndex, CrewAI, Agno and Haystack.
 
-```php
-use IQStream\IQClient;
-use NeuronAI\Chat\Messages\UserMessage;
-use NeuronAI\Workflow\Streaming\Channel\IQStreamChannel;
-
-MyAgent::make()
-    ->setThreadId($chatId)
-    ->setChannel(fn () => new IQStreamChannel(IQClient::fromEnvironment(), $streamId))
-    ->chat(new UserMessage($message), stream: true);
-```
-
-IQ-Stream never reads the events it relays, so the format is your choice: AG-UI, the data stream of the Vercel AI SDK, plain text, or your own. In Neuron, the `streamAdapter()` method of your agent decides it, exactly as it does with any other channel.
-
-Not working in PHP? The same flow is available in Python with [iq-stream-python](https://github.com/neuron-core/iq-stream-python), and in JavaScript with [@neuron-core/iq-stream](https://github.com/neuron-core/iq-stream-js), which also has adapters for LangChain and Mastra, plus bridges for the `useChat` hook of the Vercel AI SDK and for AG-UI front ends like CopilotKit. For any other language, the HTTP interface is small enough to call with the client you already use.
+Not working in Python? The same flow is available in PHP with [iq-stream-php](https://github.com/neuron-core/iq-stream-php), which Neuron AI uses natively, and in JavaScript with [@neuron-core/iq-stream](https://github.com/neuron-core/iq-stream-js), which also has adapters for LangChain.js and Mastra, plus bridges for the `useChat` hook of the Vercel AI SDK and for AG-UI front ends like CopilotKit. For any other language, the HTTP interface is small enough to call with the client you already use.
 
 ## In the browser
 
@@ -238,7 +249,7 @@ source.addEventListener('iq:gone', () => {
 });
 ```
 
-Compare it with what a broadcasting server asks of you. There's no subscription confirmation to wait for before starting the agent, no code to reorder events or stitch together fragments of large ones, and no gap detection that reloads the whole conversation every time the network blinks. When a user comes back to a chat that's still streaming, your backend signs a new ticket for the same stream with `$iq->ticket(new StreamId($streamId))`, and the page catches up from the first word.
+Compare it with what a broadcasting server asks of you. There's no subscription confirmation to wait for before starting the agent, no code to reorder events or stitch together fragments of large ones, and no gap detection that reloads the whole conversation every time the network blinks. When a user comes back to a chat that's still streaming, your backend signs a new ticket for the same stream with `iq.ticket(stream_id)`, and the page catches up from the first word.
 
 ## Running it in production
 
