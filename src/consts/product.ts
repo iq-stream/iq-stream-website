@@ -22,30 +22,32 @@ export interface Framework {
   href: string;
 }
 
-const JS_PACKAGES = 'https://github.com/neuron-core/iq-stream-js/tree/main/packages';
-const PYTHON_PACKAGES = 'https://github.com/neuron-core/iq-stream-python/tree/main/packages';
+const PHP_REPO = 'https://github.com/neuron-core/iq-stream-php';
+const JS_REPO = 'https://github.com/neuron-core/iq-stream-js';
+const PYTHON_REPO = 'https://github.com/neuron-core/iq-stream-python';
+const JS_PACKAGES = `${JS_REPO}/tree/main/packages`;
+const PYTHON_PACKAGES = `${PYTHON_REPO}/tree/main/packages`;
+
+const PHP_FRAMEWORKS: Framework[] = [
+  { label: 'PHP', href: PHP_REPO },
+  { label: 'Neuron AI', href: 'https://github.com/neuron-core/neuron-ai/blob/4.x/skills/neuron-streaming/SKILL.md#iqstreamchannel' },
+  { label: 'Laravel AI SDK', href: 'https://github.com/neuron-core/iq-stream-laravel' },
+];
 
 /** The official client libraries: three backends, then the browser. */
 export const LIBRARIES: Library[] = [
   {
     name: 'PHP',
     install: 'composer require neuron-core/iq-stream-php',
-    href: 'https://github.com/neuron-core/iq-stream-php',
+    href: PHP_REPO,
     host: 'GitHub',
     text: 'Tokens, tickets and a publisher for PHP 8.1 and later, with no dependencies.',
-    frameworks: {
-      label: 'Adapters for',
-      items: [
-        { label: 'PHP', href: 'https://github.com/neuron-core/iq-stream-php' },
-        { label: 'Neuron AI', href: 'https://github.com/neuron-core/neuron-ai/blob/4.x/skills/neuron-streaming/SKILL.md#iqstreamchannel' },
-        { label: 'Laravel AI SDK', href: 'https://github.com/neuron-core/iq-stream-laravel' },
-      ],
-    },
+    frameworks: { label: 'Adapters for', items: PHP_FRAMEWORKS },
   },
   {
     name: 'JavaScript and TypeScript',
     install: 'npm install @neuron-core/iq-stream',
-    href: 'https://github.com/neuron-core/iq-stream-js',
+    href: JS_REPO,
     host: 'GitHub',
     text: 'Tokens, tickets and a publisher for Node.js backends, used directly or through an adapter.',
     frameworks: {
@@ -60,7 +62,7 @@ export const LIBRARIES: Library[] = [
   {
     name: 'Python',
     install: 'pip install iq-stream',
-    href: 'https://github.com/neuron-core/iq-stream-python',
+    href: PYTHON_REPO,
     host: 'GitHub',
     text: 'Tokens, tickets and a publisher, in synchronous code or asyncio, used directly or through an adapter.',
     frameworks: {
@@ -90,6 +92,16 @@ export const LIBRARIES: Library[] = [
       ],
     },
   },
+];
+
+/**
+ * The frameworks in one short list, for the footer: PHP's one by one, JavaScript's and Python's as their library's
+ * repository, which holds all their adapters (and, for JavaScript, the browser bridges).
+ */
+export const FRAMEWORK_LINKS: Framework[] = [
+  ...PHP_FRAMEWORKS,
+  { label: 'JavaScript', href: JS_REPO },
+  { label: 'Python', href: PYTHON_REPO },
 ];
 
 /** Stores IQ-Stream can read customers (apps, credentials, limits) from. */

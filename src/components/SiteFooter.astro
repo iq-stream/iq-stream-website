@@ -1,7 +1,8 @@
 ---
 import Logo from './Logo.astro';
-import { CONTACT, NAV, PAGES, SITE_NAME } from '../consts/site';
-import { ARCHITECTURES } from '../consts/product';
+import GitHubMark from '../assets/github.svg';
+import { CONTACT, GITHUB, NAV, PAGES, SITE_NAME } from '../consts/site';
+import { ARCHITECTURES, FRAMEWORK_LINKS } from '../consts/product';
 ---
 
 <footer class="footer">
@@ -10,10 +11,26 @@ import { ARCHITECTURES } from '../consts/product';
       <div>
         <a class="footer__brand" href={PAGES.home} aria-label={`${SITE_NAME} home`}><Logo /></a>
         <p class="footer__tag">The streaming layer AI products should have had from the start. Built for tokens.</p>
+        <a class="footer__github" href={GITHUB.href} target="_blank" rel="noopener">
+          <GitHubMark class="footer__github-mark" aria-hidden="true" />
+          {GITHUB.label} ↗
+        </a>
       </div>
       <nav aria-label="Website">
         <h2 class="label">Website</h2>
         <ul>{NAV.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}</ul>
+      </nav>
+      <nav aria-label="Frameworks">
+        <h2 class="label">Frameworks</h2>
+        <ul>
+          {
+            FRAMEWORK_LINKS.map(({ href, label }) => (
+              <li>
+                <a href={href} target="_blank" rel="noopener">{label} ↗</a>
+              </li>
+            ))
+          }
+        </ul>
       </nav>
       <nav aria-label="Contact">
         <h2 class="label">Contact</h2>
@@ -38,8 +55,21 @@ import { ARCHITECTURES } from '../consts/product';
     gap: var(--s-6) var(--s-7);
     padding-bottom: var(--s-7);
 
+    // Tablets: the brand on a row of its own, the three lists side by side under it. From lg up, all four in a row.
     @include up(md) {
-      grid-template-columns: 2fr 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
+
+      > :first-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @include up(lg) {
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+
+      > :first-child {
+        grid-column: auto;
+      }
     }
 
     ul {
@@ -66,6 +96,25 @@ import { ARCHITECTURES } from '../consts/product';
     max-width: var(--measure-note);
     margin-top: var(--s-4);
     font-size: var(--t-caption);
+  }
+
+  .footer__github {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin-top: var(--s-4);
+    font-size: var(--t-small);
+    font-weight: var(--weight-medium);
+    color: var(--fg2);
+
+    &:hover {
+      color: var(--accent);
+    }
+  }
+
+  .footer__github-mark {
+    width: 1.125em;
+    height: 1.125em;
   }
 
   .footer__bottom {
