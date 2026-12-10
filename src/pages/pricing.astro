@@ -29,7 +29,7 @@ const freeApp = `${formatNumber(FREE_APP.maxStreams)} concurrent streams and ${f
     ]}
     metrics={[
       { value: '0', label: 'Caps on messages or publishes' },
-      { value: '1×', label: 'Egress charge, publishing over VPC peering' },
+      { value: '60%', label: 'Less egress, with gzip compression on by default' },
       { value: formatUnitPrice(EXTRA_GB_CENTS), label: 'Per GB of egress above your plan' },
     ]}
   >
