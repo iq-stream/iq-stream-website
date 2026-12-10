@@ -120,14 +120,9 @@ const symptoms = [
       </p>
     </Fragment>
     <AgentRun />
-    <CapacityTable
+    <LevelTable
       title="What each server holds"
       caption={`${SETUP.cloud} ${SETUP.processor} · one vCPU, every server over plain HTTP`}
-      note={`A server holds a level when at least ${HOLD.deliveredPct}% of the offered events arrive, with a p99 latency of ${HOLD.p99Ms} ms at most. Events a browser missed while it reconnected to a server that keeps nothing count as arrived for that rule: they say what a server keeps, not whether it keeps up. The levels were ${levels} concurrent runs, the last on ${SITE_NAME} alone. A server’s levels stopped at the first where it clearly fell behind, under ${STOP.deliveredPct}% delivered or a p99 latency over a second, so its limit lies between the level it held and the next. ${SITE_NAME} held every level it ran, so its limit is at ${runs} runs or a little past it. Most events/s is the most each server delivered at any level, and CPU per event its range across them.`}
-    />
-    <LevelTable
-      title="One vCPU, level by level"
-      caption={`${SITE_NAME} vs ${COMPETITORS.join(', ')}, on a ${SETUP.server.instance}`}
       note={`Delivered is the share of the offered events that reached the browsers, and Missed the share that browsers which reconnected never received: a level needs ${HOLD.deliveredPct}% from the two together. Missed is left out (–) for a server that delivered under ${DELIVERY_THRESHOLD}%, whose backlog blurs it. CPU is the server’s CPU time as a share of the vCPU, and Peak memory the most it held during the level. Latency runs from the moment an event was due to the moment the browser received it: ${SITE_NAME} holds each browser’s events for up to ${SETUP.flushIntervalMs} ms to send them together, as in production, which is its ${iqMedianMs} ms median at the lighter levels. None of the ${formatNumber(IQ.reconnected)} browsers that reconnected to ${SITE_NAME}, across its ${IQ.levels} levels, missed an event. Each level ran once, for ${SETUP.levelSeconds} seconds: one within a point of the line, as ${SITE_NAME}’s at ${runs} runs, could land on the other side on another run.`}
     />
     <ThroughputMultiples eyebrow={`On the same vCPU, ${SITE_NAME} moved`} />
