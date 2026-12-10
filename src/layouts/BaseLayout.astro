@@ -9,9 +9,13 @@ import { listAnd } from '../utils/format';
 interface Props {
   title: string;
   description: string;
+  /** The social preview card and the page's main image: the site's cover when left out. */
+  image?: typeof COVER;
+  /** A blog article: its publication date makes the page an article for social cards and search engines. */
+  article?: { published: Date };
 }
 
-const { title, description } = Astro.props;
+const { title, description, image = COVER, article } = Astro.props;
 
 const fullTitle = `${SITE_NAME} · ${title}`;
 
@@ -19,7 +23,7 @@ const fullTitle = `${SITE_NAME} · ${title}`;
 const absolute = (path: string) => new URL(path, Astro.site).href;
 const homeUrl = absolute('/');
 const pageUrl = absolute(Astro.url.pathname);
-const coverUrl = absolute(COVER.path);
+const coverUrl = absolute(image.path);
 
 // schema.org graph: the site, the product it describes, and this page within it.
 const structuredData = {
@@ -64,10 +68,25 @@ const structuredData = {
       primaryImageOfPage: {
         '@type': 'ImageObject',
         url: coverUrl,
-        width: COVER.width,
-        height: COVER.height,
+        width: image.width,
+        height: image.height,
       },
     },
+    ...(article
+      ? [
+          {
+            '@type': 'BlogPosting',
+            '@id': `${pageUrl}#article`,
+            headline: title,
+            description,
+            image: coverUrl,
+            datePublished: article.published.toISOString(),
+            inLanguage: 'en',
+            mainEntityOfPage: { '@id': `${pageUrl}#webpage` },
+            isPartOf: { '@id': `${homeUrl}#website` },
+          },
+        ]
+      : []),
   ],
 };
 
@@ -94,21 +113,22 @@ const analyticsScript = process.env.VERCEL_ENV === 'preview' ? '' : ANALYTICS_SC
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
 
     <!-- Social preview card: Open Graph, read by most platforms; X reads its own tags below. -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    {article && <meta property="article:published_time" content={article.published.toISOString()} />}
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:url" content={pageUrl} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={coverUrl} />
-    <meta property="og:image:type" content={COVER.type} />
-    <meta property="og:image:width" content={String(COVER.width)} />
-    <meta property="og:image:height" content={String(COVER.height)} />
-    <meta property="og:image:alt" content={COVER.alt} />
+    <meta property="og:image:type" content={image.type} />
+    <meta property="og:image:width" content={String(image.width)} />
+    <meta property="og:image:height" content={String(image.height)} />
+    <meta property="og:image:alt" content={image.alt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={coverUrl} />
-    <meta name="twitter:image:alt" content={COVER.alt} />
+    <meta name="twitter:image:alt" content={image.alt} />
 
     <script is:inline type="application/ld+json" set:html={jsonLd} />
 

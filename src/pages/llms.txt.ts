@@ -3,6 +3,7 @@ import { COMPETITORS, FASTEST, HOLD, IQ, LOST_ON_RECONNECT, SETUP, THROUGHPUT_MU
 import { BUSINESS, HOBBY } from '../consts/pricing';
 import { ARCHITECTURES, FRONTEND_PROTOCOLS, LANGUAGES, LIBRARIES } from '../consts/product';
 import { ARTICLE, CONTACT, GET_STARTED, NAV, PAGES, SITE_NAME, SITE_SUMMARY } from '../consts/site';
+import { getPosts, postPath } from '../utils/blog';
 import { formatCents, formatNumber, listAnd, listOr } from '../utils/format';
 
 // /llms.txt, as proposed at llmstxt.org: a Markdown summary of the site for language models.
@@ -13,10 +14,12 @@ const about: Record<string, string> = {
   [PAGES.cloud]: 'Offering LLM streaming as a managed, multi-tenant service, with a sizing and cost example.',
   [PAGES.pricing]:
     `A plan per app from ${formatCents(HOBBY.cents)} a month, priced by peak concurrent streams and egress, with no cap on messages.`,
+  [PAGES.blog]: `Articles on streaming AI agent answers to the browser: ${SITE_NAME} releases, guides and benchmarks.`,
 };
 
-export const GET: APIRoute = ({ site }) => {
+export const GET: APIRoute = async ({ site }) => {
   const url = (path: string) => new URL(path, site).href;
+  const posts = await getPosts();
 
   const body = `# ${SITE_NAME}
 
@@ -34,6 +37,10 @@ export const GET: APIRoute = ({ site }) => {
 ## Pages
 
 ${NAV.map(({ href, label }) => `- [${label}](${url(href)}): ${about[href]}`).join('\n')}
+
+## Blog
+
+${posts.map((post) => `- [${post.data.title}](${url(postPath(post))}): ${post.data.description}`).join('\n')}
 
 ## Further reading
 

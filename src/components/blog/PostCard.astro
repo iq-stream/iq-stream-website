@@ -1,0 +1,114 @@
+---
+// One article in the blog's list: cover, date, title and description. The whole card opens the article.
+import { Image } from 'astro:assets';
+import { postPath, readingMinutes, type Post } from '../../utils/blog';
+import { formatDate } from '../../utils/format';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { title, description, date, cover } = post.data;
+---
+
+<article class="card">
+  <!-- Decorative here: the title under it says what the article is. -->
+  <Image
+    class="card__cover"
+    src={cover}
+    alt=""
+    widths={[480, 800, 1200]}
+    sizes="(min-width: 1180px) 360px, (min-width: 1024px) 31vw, (min-width: 768px) 46vw, 100vw"
+  />
+  <div class="card__body">
+    <p class="label">
+      <time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time> · {readingMinutes(post)} min read
+    </p>
+    <h2 class="card__title"><a class="card__link" href={postPath(post)}>{title}</a></h2>
+    <p class="card__text">{description}</p>
+    <p class="card__more" aria-hidden="true">Read the article →</p>
+  </div>
+</article>
+
+<style lang="scss">
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-md);
+    background: var(--bg);
+    transition: border-color var(--dur-2) var(--ease-quiet);
+
+    &:hover {
+      border-color: var(--rule-strong);
+    }
+
+    &:hover .card__link {
+      color: var(--accent);
+    }
+  }
+
+  .card__cover {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: var(--s-5);
+  }
+
+  .card__title {
+    margin-top: var(--s-3);
+    font-size: var(--t-h4);
+    line-height: var(--lh-snug);
+  }
+
+  .card__link {
+    color: var(--fg1);
+    transition: color var(--dur-2) var(--ease-quiet);
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    // The link covers the whole card.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  }
+
+  .card__text {
+    margin-top: var(--s-3);
+    font-size: var(--t-body-sm);
+  }
+
+  // Pushed to the bottom, so the cards of a row end on the same line.
+  .card__more {
+    margin-top: auto;
+    padding-top: var(--s-5);
+    font-size: var(--t-small);
+    font-weight: var(--weight-medium);
+    color: var(--accent);
+  }
+</style>

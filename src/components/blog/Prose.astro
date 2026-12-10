@@ -1,0 +1,219 @@
+---
+// An article's body, rendered from Markdown: long-form type, tables, and code blocks coloured by highlight.js
+// (rehype-highlight in astro.config.mjs puts the hljs-* classes on the tokens at build time).
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div class:list={['prose', className]}>
+  <slot />
+</div>
+
+<style lang="scss">
+  .prose {
+    min-width: 0;
+    line-height: 1.7;
+
+    // Flow: every block after the first, with more room above headings.
+    > :global(* + *) {
+      margin-top: var(--s-5);
+    }
+
+    > :global(h2) {
+      margin-top: var(--s-8);
+      font-size: var(--t-h3);
+    }
+
+    > :global(h3) {
+      margin-top: var(--s-7);
+      font-size: var(--t-h4);
+      line-height: var(--lh-snug);
+    }
+
+    > :global(:is(h2, h3) + *) {
+      margin-top: var(--s-4);
+    }
+
+    :global(a) {
+      text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+
+      &:hover {
+        text-decoration-color: currentcolor;
+      }
+    }
+
+    :global(:is(ul, ol)) {
+      max-width: var(--measure-text);
+      padding-left: 1.25em;
+      color: var(--fg2);
+    }
+
+    :global(ul) {
+      list-style: square;
+    }
+
+    :global(ol) {
+      list-style: decimal;
+    }
+
+    :global(li + li) {
+      margin-top: var(--s-2);
+    }
+
+    :global(li::marker) {
+      color: var(--accent);
+    }
+
+    > :global(blockquote) {
+      max-width: var(--measure-text);
+      padding-left: var(--s-5);
+      border-left: 2px solid var(--accent);
+      font-family: inherit;
+      font-size: inherit;
+      line-height: inherit;
+      letter-spacing: normal;
+    }
+
+    :global(img) {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--rule);
+      border-radius: var(--r-md);
+    }
+
+    > :global(hr) {
+      margin-block: var(--s-7);
+      border: 0;
+      border-top: 1px solid var(--rule);
+    }
+
+    :global(table) {
+      width: 100%;
+      font-size: var(--t-small);
+      line-height: var(--lh-snug);
+    }
+
+    :global(:is(th, td)) {
+      padding: var(--s-3) var(--s-4) var(--s-3) 0;
+      border-bottom: 1px solid var(--rule);
+      text-align: left;
+      vertical-align: top;
+      color: var(--fg2);
+    }
+
+    :global(th) {
+      border-bottom-color: var(--rule-strong);
+      font-family: var(--font-mono);
+      font-size: var(--t-micro);
+      font-weight: var(--weight-medium);
+      letter-spacing: var(--tracking-label);
+      text-transform: uppercase;
+      color: var(--fg3);
+    }
+
+    // The first column names the row.
+    :global(td:first-child) {
+      font-weight: var(--weight-medium);
+      color: var(--fg1);
+    }
+
+    // Code blocks: ink, as everywhere on the site. Lines never wrap; narrow screens scroll them sideways.
+    > :global(pre) {
+      --code-text: var(--paper-a86);
+      --code-muted: var(--paper-a62);
+      --code-bright: var(--paper);
+      --code-keyword: var(--orange-glow);
+      --code-string: #ffc799;
+
+      overflow-x: auto;
+      padding: var(--s-5);
+      border-radius: var(--r-md);
+      background: var(--ink);
+      box-shadow: var(--shadow-lift);
+      font-size: var(--t-small);
+      line-height: var(--lh-code);
+      color: var(--code-text);
+      tab-size: 4;
+      scrollbar-color: var(--paper-a28) transparent;
+      // Code as typed: JetBrains Mono would draw PHP's -> as an arrow, which readers copy.
+      font-variant-ligatures: none;
+
+      @include up(md) {
+        padding: var(--s-5) var(--s-6);
+      }
+    }
+
+    > :global(pre code) {
+      padding: 0;
+      border-radius: 0;
+      background: none;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    // highlight.js tokens, coloured with the site's greys and its orange.
+    :global(.hljs-comment),
+    :global(.hljs-quote),
+    :global(.hljs-meta) {
+      font-style: italic;
+      color: var(--code-muted);
+    }
+
+    :global(.hljs-keyword),
+    :global(.hljs-selector-tag),
+    :global(.hljs-literal),
+    :global(.hljs-doctag),
+    :global(.hljs-section),
+    :global(.hljs-name),
+    :global(.hljs-meta .hljs-keyword) {
+      color: var(--code-keyword);
+    }
+
+    :global(.hljs-string),
+    :global(.hljs-regexp),
+    :global(.hljs-number),
+    :global(.hljs-symbol),
+    :global(.hljs-bullet),
+    :global(.hljs-addition),
+    :global(.hljs-meta .hljs-string) {
+      color: var(--code-string);
+    }
+
+    :global(.hljs-title),
+    :global(.hljs-built_in),
+    :global(.hljs-type),
+    :global(.hljs-attr),
+    :global(.hljs-attribute),
+    :global(.hljs-selector-class),
+    :global(.hljs-selector-id) {
+      color: var(--code-bright);
+    }
+
+    :global(.hljs-variable),
+    :global(.hljs-template-variable),
+    :global(.hljs-params),
+    :global(.hljs-property),
+    :global(.hljs-subst),
+    :global(.hljs-punctuation),
+    :global(.hljs-operator) {
+      color: var(--code-text);
+    }
+
+    :global(.hljs-deletion) {
+      color: var(--code-muted);
+      text-decoration: line-through;
+    }
+
+    :global(.hljs-emphasis) {
+      font-style: italic;
+    }
+
+    :global(.hljs-strong) {
+      font-weight: var(--weight-semibold);
+    }
+  }
+</style>

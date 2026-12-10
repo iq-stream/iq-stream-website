@@ -49,6 +49,7 @@ export const PAGES = {
   performance: '/performance/',
   cloud: '/cloud-providers/',
   pricing: '/pricing/',
+  blog: '/blog/',
 };
 
 export const NAV = [
@@ -56,4 +57,5 @@ export const NAV = [
   { href: PAGES.performance, label: 'Performance' },
   { href: PAGES.cloud, label: 'For cloud providers' },
   { href: PAGES.pricing, label: 'Pricing' },
+  { href: PAGES.blog, label: 'Blog' },
 ];

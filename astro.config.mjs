@@ -1,6 +1,8 @@
 // @ts-check
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
+import { highlightJs } from './src/markdown/highlight.ts';
 
 export default defineConfig({
   site: 'https://iq-stream.dev',
@@ -10,6 +12,11 @@ export default defineConfig({
   build: { assets: '_assets' },
   // A parent's scoped styles reach a child component through its `class` prop.
   scopedStyleStrategy: 'class',
+  markdown: {
+    // Code blocks in Markdown are coloured by highlight.js (src/markdown/highlight.ts), not Astro's Shiki.
+    syntaxHighlight: false,
+    processor: satteri({ hastPlugins: [highlightJs] }),
+  },
   vite: {
     css: {
       preprocessorOptions: {

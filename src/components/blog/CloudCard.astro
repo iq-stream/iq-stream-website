@@ -1,0 +1,100 @@
+---
+// Beside every article: the managed cloud, and the free account that starts it.
+import Button from '../Button.astro';
+import { FREE_APP } from '../../consts/pricing';
+import { GET_STARTED, PAGES, SITE_NAME } from '../../consts/site';
+import { formatGigabytes, formatNumber } from '../../utils/format';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<aside class:list={['cloud', className]} data-tone="ink" aria-label={`${SITE_NAME} Cloud`}>
+  <p class="eyebrow">Managed cloud</p>
+  <p class="cloud__title">Stream your agents, <em>skip the servers</em>.</p>
+  <p class="cloud__text">
+    Your backend publishes to a URL and your users’ browsers subscribe to it. We run the cluster behind it, the
+    certificates and every new release of {SITE_NAME}.
+  </p>
+  <ul class="cloud__list">
+    <li>A free app for development</li>
+    <li>{formatNumber(FREE_APP.maxStreams)} concurrent streams, {formatGigabytes(FREE_APP.egressGb)} of egress a month</li>
+    <li>No cap on messages, on any plan</li>
+  </ul>
+  <Button class="cloud__cta" href={GET_STARTED.href} variant="primary">{GET_STARTED.label}</Button>
+  <a class="cloud__more" href={PAGES.pricing}>See the plans →</a>
+</aside>
+
+<style lang="scss">
+  .cloud {
+    padding: var(--s-5);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .cloud__title {
+    margin-top: var(--s-4);
+    font-family: var(--font-display);
+    font-size: var(--t-h4);
+    line-height: var(--lh-heading);
+    letter-spacing: var(--tracking-heading);
+    color: var(--fg1);
+    text-wrap: balance;
+
+    em {
+      font-weight: var(--weight-semibold);
+    }
+  }
+
+  .cloud__text {
+    margin-top: var(--s-3);
+    font-size: var(--t-small);
+  }
+
+  .cloud__list {
+    display: grid;
+    gap: var(--s-2);
+    margin-top: var(--s-5);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--rule);
+    font-size: var(--t-small);
+    color: var(--fg2);
+
+    li {
+      display: flex;
+      gap: var(--s-3);
+
+      // The site's square bullet, in the accent.
+      &::before {
+        content: '';
+        flex: none;
+        width: 6px;
+        height: 6px;
+        margin-top: 0.6em;
+        background: var(--accent);
+      }
+    }
+  }
+
+  // Beats the button's own fit-content width.
+  .cloud .cloud__cta {
+    width: 100%;
+    justify-content: center;
+    margin-top: var(--s-5);
+  }
+
+  .cloud__more {
+    display: block;
+    margin-top: var(--s-3);
+    font-size: var(--t-small);
+    text-align: center;
+    color: var(--fg2);
+
+    &:hover {
+      color: var(--fg1);
+    }
+  }
+</style>

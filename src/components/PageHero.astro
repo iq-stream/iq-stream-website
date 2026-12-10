@@ -2,6 +2,7 @@
 import type { SvgComponent } from 'astro/types';
 import Button, { type ButtonVariant } from './Button.astro';
 import Grid from './Grid.astro';
+import HeroPattern from './HeroPattern.astro';
 import Stat from './Stat.astro';
 
 export interface Action {
@@ -23,20 +24,21 @@ interface Props {
   variant?: 'hero' | 'cta';
   eyebrow?: string;
   lead?: string;
-  actions: Action[];
+  actions?: Action[];
   /** Hero only: a row of figures under the fold line. */
   metrics?: Metric[];
   class?: string;
 }
 
-const { variant = 'hero', eyebrow, lead, actions, metrics = [], class: className } = Astro.props;
+const { variant = 'hero', eyebrow, lead, actions = [], metrics = [], class: className } = Astro.props;
 const hasAside = Astro.slots.has('aside');
 ---
 
 {
   variant === 'hero' ? (
     <section class:list={['hero', className]} data-tone="ink">
-      <div class="container">
+      <HeroPattern />
+      <div class="container hero__content">
         {eyebrow && <p class="eyebrow hero__eyebrow">{eyebrow}</p>}
         <h1>
           <slot name="title" />
@@ -45,14 +47,16 @@ const hasAside = Astro.slots.has('aside');
           <div>
             {lead && <p class="lede">{lead}</p>}
             <slot />
-            <div class="actions">
-              {actions.map(({ label, href, variant, icon: Icon }) => (
-                <Button href={href} variant={variant}>
-                  {Icon && <Icon class="actions__icon" aria-hidden="true" />}
-                  {label}
-                </Button>
-              ))}
-            </div>
+            {actions.length > 0 && (
+              <div class="actions">
+                {actions.map(({ label, href, variant, icon: Icon }) => (
+                  <Button href={href} variant={variant}>
+                    {Icon && <Icon class="actions__icon" aria-hidden="true" />}
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            )}
           </div>
           {hasAside && (
             <div>
@@ -97,12 +101,19 @@ const hasAside = Astro.slots.has('aside');
 }
 
 <style lang="scss">
+  // The pattern sits in the corner, clipped to the hero; the content is drawn over it.
   .hero {
+    position: relative;
+    overflow: hidden;
     padding-block: var(--s-8);
 
     @include up(lg) {
       padding-block: var(--s-9);
     }
+  }
+
+  .hero__content {
+    position: relative;
   }
 
   .hero__eyebrow {

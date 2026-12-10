@@ -1,0 +1,164 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import HeroPattern from '../../components/HeroPattern.astro';
+import CloudCard from '../../components/blog/CloudCard.astro';
+import Prose from '../../components/blog/Prose.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { PAGES } from '../../consts/site';
+import { getPosts, readingMinutes, type Post } from '../../utils/blog';
+import { formatDate } from '../../utils/format';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { title, description, date, cover, coverAlt } = post.data;
+const { Content } = await render(post);
+
+// The cover file itself is the social card: 2:1, as the large cards of X and LinkedIn show it.
+const image = {
+  path: cover.src,
+  type: `image/${cover.format}`,
+  width: cover.width,
+  height: cover.height,
+  alt: coverAlt ?? title,
+};
+---
+
+<BaseLayout title={title} description={description} image={image} article={{ published: date }}>
+  <article class="post">
+    <header class="head" data-tone="ink">
+      <HeroPattern />
+      <div class="container head__content">
+        <p class="eyebrow head__meta">
+          <a href={PAGES.blog}>Blog</a>
+          <span aria-hidden="true">/</span>
+          <time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
+          <span aria-hidden="true">·</span>
+          <span>{readingMinutes(post)} min read</span>
+        </p>
+        <h1 class="head__title">{title}</h1>
+      </div>
+    </header>
+
+    <div class="container">
+      <Image
+        class="cover"
+        src={cover}
+        alt={coverAlt ?? ''}
+        widths={[800, 1200, 1800, 2400].filter((width) => width <= cover.width)}
+        sizes="(min-width: 1180px) 1116px, 100vw"
+        loading="eager"
+        fetchpriority="high"
+      />
+
+      <div class="layout">
+        <Prose class="layout__content">
+          <Content />
+        </Prose>
+        <div class="layout__aside">
+          <CloudCard class="layout__card" />
+        </div>
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style lang="scss">
+  // How far the cover reaches up into the ink band.
+  .post {
+    --overlap: clamp(48px, 14vw, 200px);
+  }
+
+  // The pattern sits in the corner, clipped to the band; the title is drawn over it.
+  .head {
+    position: relative;
+    overflow: hidden;
+    padding-block: var(--s-8) calc(var(--s-7) + var(--overlap));
+
+    @include up(lg) {
+      padding-top: var(--s-9);
+    }
+  }
+
+  .head__content {
+    position: relative;
+  }
+
+  .head__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+
+    a {
+      color: var(--fg1);
+
+      &:hover {
+        color: var(--accent);
+      }
+    }
+  }
+
+  // Full width: an article's title is longer than a page's headline, so it runs a size smaller.
+  .head__title {
+    max-width: none;
+    margin-top: var(--s-5);
+    font-size: var(--t-h2);
+  }
+
+  .cover {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: calc(-1 * var(--overlap));
+    border: 1px solid var(--rule);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-lift);
+  }
+
+  // Phones and tablets: the article, then the card. From lg up: the card in a column on the left.
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-8);
+    padding-block: var(--s-8);
+
+    @include up(lg) {
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: var(--s-8);
+      padding-block: var(--s-9);
+    }
+  }
+
+  .layout__content {
+    @include up(lg) {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+
+  .layout__aside {
+    @include up(lg) {
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+
+  // Stays in view, under the sticky header, while the article scrolls.
+  .layout__card {
+    @include up(lg) {
+      position: sticky;
+      top: calc(var(--header-h) + var(--s-5));
+    }
+  }
+</style>

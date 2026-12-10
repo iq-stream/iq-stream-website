@@ -1,0 +1,60 @@
+---
+import PageHero from '../../components/PageHero.astro';
+import PostCard from '../../components/blog/PostCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE_NAME } from '../../consts/site';
+import { getPosts } from '../../utils/blog';
+
+const posts = await getPosts();
+---
+
+<BaseLayout
+  title="Blog"
+  description={`Releases, guides and benchmarks from building ${SITE_NAME}: how to stream an AI agent's answer from your backend to your users' browsers.`}
+>
+  <PageHero
+    eyebrow="Blog"
+    lead={`Releases, guides and benchmarks from building ${SITE_NAME}: how to carry an agent’s answer from your backend to your users’ browsers, whole and in real time.`}
+  >
+    <Fragment slot="title">Notes on <em>streaming</em> AI agents.</Fragment>
+  </PageHero>
+
+  <section class="posts" aria-label="Articles">
+    <div class="container">
+      <ul class="posts__grid">
+        {
+          posts.map((post) => (
+            <li>
+              <PostCard post={post} />
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style lang="scss">
+  .posts {
+    padding-block: var(--s-8);
+
+    @include up(lg) {
+      padding-block: var(--s-9);
+    }
+  }
+
+  // The most recent first: one a row on phones, two on tablets, three from lg up.
+  .posts__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-6);
+
+    @include up(md) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include up(lg) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

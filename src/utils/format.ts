@@ -32,8 +32,8 @@ export const formatCents = (cents: number) => formatMoney(cents / 100);
 /** A price per unit in EUR cents, with up to three decimals, as the cloud app writes it: 23 → "€0.23", 14.375 → "€0.144" */
 export const formatUnitPrice = (cents: number) => euros(cents / 100, 2, 3);
 
-/** "2026-11-23" → "23 November 2026" */
-export const formatDate = (isoDate: string) => dates.format(new Date(isoDate));
+/** "2026-11-23", or that day as a Date → "23 November 2026" */
+export const formatDate = (date: string | Date) => dates.format(new Date(date));
 
 /** "https://pusher.com/channels/pricing/" → "pusher.com/channels/pricing" */
 export const formatSource = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');

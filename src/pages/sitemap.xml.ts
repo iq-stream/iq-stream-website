@@ -1,10 +1,12 @@
 import type { APIRoute } from 'astro';
 import { PAGES } from '../consts/site';
+import { getPosts, postPath } from '../utils/blog';
 
-// /sitemap.xml, as specified at sitemaps.org: every page in PAGES, for search engines.
+// /sitemap.xml, as specified at sitemaps.org: every page in PAGES and every blog article, for search engines.
 
-export const GET: APIRoute = ({ site }) => {
-  const urls = Object.values(PAGES)
+export const GET: APIRoute = async ({ site }) => {
+  const posts = await getPosts();
+  const urls = [...Object.values(PAGES), ...posts.map(postPath)]
     .map((path) => `  <url><loc>${new URL(path, site).href}</loc></url>`)
     .join('\n');
 

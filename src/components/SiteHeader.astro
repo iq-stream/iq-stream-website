@@ -6,6 +6,14 @@ import { GET_STARTED, GITHUB, NAV, PAGES, SITE_NAME } from '../consts/site';
 
 const trim = (path: string) => path.replace(/\/$/, '') || '/';
 const current = trim(Astro.url.pathname);
+
+// The link to this page, or to the section it belongs to, such as Blog on an article.
+const ariaCurrent = (href: string) => {
+  const path = trim(href);
+  if (path === current) return 'page';
+  if (path !== '/' && current.startsWith(`${path}/`)) return 'true';
+  return undefined;
+};
 ---
 
 <header class="header" data-tone="ink">
@@ -15,7 +23,7 @@ const current = trim(Astro.url.pathname);
       {
         NAV.map(({ href, label }) => (
           <li>
-            <a href={href} aria-current={trim(href) === current ? 'page' : undefined}>
+            <a href={href} aria-current={ariaCurrent(href)}>
               {label}
             </a>
           </li>
@@ -30,7 +38,7 @@ const current = trim(Astro.url.pathname);
         <GitHubMark class="header__github-mark" aria-hidden="true" />
         GitHub
       </Button>
-      <Button href={GET_STARTED.href} variant="outline">
+      <Button href={GET_STARTED.href} variant="outline" class="header__cta">
         <span>{GET_STARTED.short}<span class="header__cta-more">{GET_STARTED.label.slice(GET_STARTED.short.length)}</span></span>
       </Button>
     </div>
@@ -56,9 +64,11 @@ const current = trim(Astro.url.pathname);
     gap: var(--s-4) var(--s-6);
     padding-block: var(--s-4);
 
+    // The slimmer column gap, with the links' and the buttons' below, keeps the links on one line at 1024px.
     @include up(lg) {
       grid-template-areas: 'brand links cta';
       grid-template-columns: auto 1fr auto;
+      column-gap: var(--s-5);
     }
   }
 
@@ -86,6 +96,12 @@ const current = trim(Astro.url.pathname);
     }
   }
 
+  .header__actions .header__cta {
+    @include up(lg) {
+      padding-inline: var(--s-4);
+    }
+  }
+
   .header__github-mark {
     width: 1.125em;
     height: 1.125em;
@@ -104,7 +120,7 @@ const current = trim(Astro.url.pathname);
     grid-area: links;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-2) var(--s-5);
+    gap: var(--s-2) var(--s-4);
 
     @include up(lg) {
       justify-content: center;
@@ -128,7 +144,7 @@ const current = trim(Astro.url.pathname);
         text-decoration: none;
       }
 
-      &[aria-current='page'] {
+      &[aria-current] {
         color: var(--fg1);
         text-decoration: underline;
       }
