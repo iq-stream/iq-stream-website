@@ -61,10 +61,10 @@ const image = {
       />
 
       <div class="layout">
-        <Prose class="layout__content">
+        <Prose>
           <Content />
         </Prose>
-        <div class="layout__aside">
+        <div>
           <CloudCard class="layout__card" />
         </div>
       </div>
@@ -126,7 +126,7 @@ const image = {
     box-shadow: var(--shadow-lift);
   }
 
-  // Phones and tablets: the article, then the card. From lg up: the card in a column on the left.
+  // Phones and tablets: the article, then the card. From lg up: the card in a column on the right.
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -134,23 +134,9 @@ const image = {
     padding-block: var(--s-8);
 
     @include up(lg) {
-      grid-template-columns: 280px minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) 280px;
       gap: var(--s-8);
       padding-block: var(--s-9);
-    }
-  }
-
-  .layout__content {
-    @include up(lg) {
-      grid-column: 2;
-      grid-row: 1;
-    }
-  }
-
-  .layout__aside {
-    @include up(lg) {
-      grid-column: 1;
-      grid-row: 1;
     }
   }
 

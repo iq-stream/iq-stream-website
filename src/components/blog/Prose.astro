@@ -139,12 +139,15 @@ const { class: className } = Astro.props;
       color: var(--code-text);
       tab-size: 4;
       scrollbar-color: var(--paper-a28) transparent;
-      // Code as typed: JetBrains Mono would draw PHP's -> as an arrow, which readers copy.
-      font-variant-ligatures: none;
 
       @include up(md) {
         padding: var(--s-5) var(--s-6);
       }
+    }
+
+    // Code as typed, in blocks and in sentences: JetBrains Mono would draw PHP's -> as an arrow, which readers copy.
+    :global(code) {
+      font-variant-ligatures: none;
     }
 
     > :global(pre code) {
