@@ -50,7 +50,7 @@ const Heading = `h${level}` as const;
     }
 
     &:hover .card__link {
-      color: var(--accent);
+      text-decoration: underline;
     }
   }
 
@@ -78,13 +78,9 @@ const Heading = `h${level}` as const;
     letter-spacing: var(--tracking-display);
   }
 
+  // Dark, not the accent of other links, even on hover: the card underlines it instead.
   .card__link {
     color: var(--fg1);
-    transition: color var(--dur-2) var(--ease-quiet);
-
-    &:hover {
-      text-decoration: none;
-    }
 
     // The link covers the whole card.
     &::after {
