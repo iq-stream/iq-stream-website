@@ -21,11 +21,14 @@ const current = trim(Astro.url.pathname);
           </li>
         ))
       }
+      <li class="header__links-github">
+        <a href={GITHUB.href} target="_blank" rel="noopener">GitHub ↗</a>
+      </li>
     </ul>
     <div class="header__actions">
       <Button href={GITHUB.href} class="header__github">
         <GitHubMark class="header__github-mark" aria-hidden="true" />
-        <span class="header__github-label">GitHub</span>
+        GitHub
       </Button>
       <Button href={GET_STARTED.href} variant="outline">
         <span>{GET_STARTED.short}<span class="header__cta-more">{GET_STARTED.label.slice(GET_STARTED.short.length)}</span></span>
@@ -72,10 +75,11 @@ const current = trim(Astro.url.pathname);
     gap: var(--s-2);
   }
 
-  // The mark alone, in a square button. Phones go without: it does not fit beside the brand and the call to action.
+  // Phones go without: it does not fit beside the brand and the call to action. The slimmer padding keeps the links
+  // on one line at the narrowest one-row width (lg).
   .header__actions .header__github {
     display: none;
-    padding-inline: var(--s-3);
+    padding-inline: var(--s-4);
 
     @include up(sm) {
       display: inline-flex;
@@ -85,16 +89,6 @@ const current = trim(Astro.url.pathname);
   .header__github-mark {
     width: 1.125em;
     height: 1.125em;
-  }
-
-  // The button's name, for screen readers only.
-  .header__github-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   // Phones get the short label: the full one does not fit beside the brand.
@@ -114,6 +108,13 @@ const current = trim(Astro.url.pathname);
 
     @include up(lg) {
       justify-content: center;
+    }
+
+    // Phones only: the GitHub button stands beside the call to action from sm up.
+    .header__links-github {
+      @include up(sm) {
+        display: none;
+      }
     }
 
     a {
