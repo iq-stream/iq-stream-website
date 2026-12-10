@@ -91,6 +91,16 @@ export const FREE_APP: Limits & { maxStreams: number; egressGb: number } = {
 /** EUR cents for each GB of egress above the prepaid ones, the month's total rounded up to the whole GB, the same on every plan. */
 export const EXTRA_GB_CENTS = CENTS.egress_usage;
 
+/**
+ * The most a plan saves, in whole percent rounded down, against its prepaid streams and egress billed
+ * at the extra stream and GB prices.
+ */
+export const MAX_PREPAID_SAVING_PCT = Math.max(
+  ...PLANS.map(({ cents, prepaidStreams, prepaidEgressGb, extraStreamCents }) =>
+    Math.floor((1 - cents / (prepaidStreams * extraStreamCents + prepaidEgressGb * EXTRA_GB_CENTS)) * 100),
+  ),
+);
+
 /** An agent's answers streamed to many people at once, one message per token. */
 export const AGENT_BURST = { streams: 500, tokensPerSecond: 70, seconds: 120 };
 
