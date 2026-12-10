@@ -16,6 +16,7 @@ import Libraries from '../components/home/Libraries.astro';
 import ReplayChart from '../components/home/ReplayChart.astro';
 import TrafficShapes from '../components/home/TrafficShapes.astro';
 import WorksWith from '../components/home/WorksWith.astro';
+import PostGrid from '../components/blog/PostGrid.astro';
 import CtaBand from '../components/CtaBand.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
@@ -33,9 +34,13 @@ import { BUSINESS } from '../consts/pricing';
 import GitHubMark from '../assets/github.svg';
 import { ARTICLE, GET_STARTED, GITHUB, PAGES, SITE_NAME } from '../consts/site';
 import { formatNumber } from '../utils/format';
+import { getPosts } from '../utils/blog';
 import {RUNS_ON_ONE_VCPU} from "../consts/providers.ts";
 
 const oneVcpu = formatNumber(IQ.peakEventsPerSecond);
+
+/** The three most recent articles. */
+const latestPosts = (await getPosts()).slice(0, 3);
 
 const steps = [
   {
@@ -272,6 +277,18 @@ const contract = [
       <div>stream<span class="tok-p">.</span>onmessage<span class="tok-p"> = (</span>event<span class="tok-p">) =&gt; </span>render<span class="tok-p">(</span>event<span class="tok-p">.</span>data<span class="tok-p">);</span></div>
     </CodeBlock>
   </Section>
+
+  {
+    latestPosts.length > 0 && (
+      <Section id="blog" tone="soft" eyebrow="Releases, guides and benchmarks">
+        <Fragment slot="title">Latest from the <em>blog</em>.</Fragment>
+        <Block>
+          <PostGrid posts={latestPosts} level={3} />
+          <Button href={PAGES.blog}>All articles →</Button>
+        </Block>
+      </Section>
+    )
+  }
 
   <PageHero
     variant="cta"

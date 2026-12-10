@@ -1,0 +1,39 @@
+---
+// A grid of article cards, in the order given: one a row on phones, two on tablets, three from lg up.
+import PostCard from './PostCard.astro';
+import type { Post } from '../../utils/blog';
+
+interface Props {
+  posts: Post[];
+  /** The level of each card's title: 2 on a page of articles, 3 under a section's h2. */
+  level?: 2 | 3;
+}
+
+const { posts, level } = Astro.props;
+---
+
+<ul class="grid">
+  {
+    posts.map((post) => (
+      <li>
+        <PostCard post={post} level={level} />
+      </li>
+    ))
+  }
+</ul>
+
+<style lang="scss">
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-6);
+
+    @include up(md) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include up(lg) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -6,10 +6,13 @@ import { formatDate } from '../../utils/format';
 
 interface Props {
   post: Post;
+  /** The title's heading level: 2 on a page of articles, 3 under a section's h2. */
+  level?: 2 | 3;
 }
 
-const { post } = Astro.props;
+const { post, level = 2 } = Astro.props;
 const { title, description, date, cover } = post.data;
+const Heading = `h${level}` as const;
 ---
 
 <article class="card">
@@ -25,7 +28,7 @@ const { title, description, date, cover } = post.data;
     <p class="label">
       <time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time> · {readingMinutes(post)} min read
     </p>
-    <h2 class="card__title"><a class="card__link" href={postPath(post)}>{title}</a></h2>
+    <Heading class="card__title"><a class="card__link" href={postPath(post)}>{title}</a></Heading>
     <p class="card__text">{description}</p>
     <p class="card__more" aria-hidden="true">Read the article →</p>
   </div>
@@ -67,10 +70,12 @@ const { title, description, date, cover } = post.data;
     padding: var(--s-5);
   }
 
+  // Set here, not by the heading level, so an h2 and an h3 card look the same.
   .card__title {
     margin-top: var(--s-3);
     font-size: var(--t-h4);
     line-height: var(--lh-snug);
+    letter-spacing: var(--tracking-display);
   }
 
   .card__link {
