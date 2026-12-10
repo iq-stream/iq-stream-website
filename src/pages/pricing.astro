@@ -6,7 +6,6 @@ import Section from '../components/Section.astro';
 import ManagedCloud from '../components/pricing/ManagedCloud.astro';
 import NoMessageCap from '../components/pricing/NoMessageCap.astro';
 import PricingCards from '../components/pricing/PricingCards.astro';
-import UsageBilling from '../components/pricing/UsageBilling.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { BUSINESS, EXTRA_GB_CENTS, FREE_APP, HOBBY, PLANS } from '../consts/pricing';
 import { CONTACT, GET_STARTED, SITE_NAME } from '../consts/site';
@@ -42,8 +41,6 @@ const freeApp = `${formatNumber(FREE_APP.maxStreams)} concurrent streams and ${f
   <ManagedCloud />
 
   <PricingCards />
-
-  <UsageBilling />
 
   <Section id="faq" eyebrow="FAQ">
     <Fragment slot="title">Questions before you <em>pay</em>.</Fragment>

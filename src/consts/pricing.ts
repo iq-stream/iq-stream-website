@@ -91,24 +91,6 @@ export const FREE_APP: Limits & { maxStreams: number; egressGb: number } = {
 /** EUR cents for each GB of egress above the prepaid ones, the month's total rounded up to the whole GB, the same on every plan. */
 export const EXTRA_GB_CENTS = CENTS.egress_usage;
 
-export interface Month {
-  extraStreams: number;
-  extraGb: number;
-  /** EUR cents: the plan, the extra streams and the extra egress. */
-  cents: number;
-}
-
-/**
- * What an app's month costs, as the cloud app bills it: the plan's price, each stream of the peak
- * above the prepaid ones, and each whole GB above the prepaid ones.
- */
-export function monthOf(plan: Plan, peakStreams: number, egressGb: number): Month {
-  const extraStreams = Math.max(0, peakStreams - plan.prepaidStreams);
-  const extraGb = Math.max(0, Math.ceil(egressGb) - plan.prepaidEgressGb);
-
-  return { extraStreams, extraGb, cents: plan.cents + extraStreams * plan.extraStreamCents + extraGb * EXTRA_GB_CENTS };
-}
-
 /** An agent's answers streamed to many people at once, one message per token. */
 export const AGENT_BURST = { streams: 500, tokensPerSecond: 70, seconds: 120 };
 
