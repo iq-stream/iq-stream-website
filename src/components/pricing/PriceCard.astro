@@ -1,5 +1,5 @@
 ---
-// One paid plan: no ceiling on streams at once, its monthly price per app, what that prepays, and every limit.
+// One paid plan: its monthly price per app, what that prepays, and every limit.
 import Button from '../Button.astro';
 import Panel from '../Panel.astro';
 import { GET_STARTED } from '../../consts/site';
@@ -23,7 +23,6 @@ const extras = [
   { value: formatUnitPrice(EXTRA_GB_CENTS), text: 'for each extra GB of egress' },
 ];
 
-// No cap on streams at once is the card's eyebrow: what a plan prepays is not a ceiling.
 const limits = [
   { value: formatNumber(plan.subscribersPerStream), text: 'subscribers per stream' },
   { value: `${plan.eventKiB} KiB`, text: 'per event' },
@@ -35,7 +34,6 @@ const limits = [
 ---
 
 <Panel as="article" class="card">
-  <p class="eyebrow">No cap on streams at once</p>
   <h3>{plan.name}</h3>
   <p class="card__amount">
     <span class="card__figure">{formatCents(plan.cents)}</span>
