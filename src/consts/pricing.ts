@@ -7,15 +7,14 @@ const CENTS = {
   hobby_monthly: 700,
   team_monthly: 7_500,
   business_monthly: 23_500,
-  hobby_streams_usage: 15,
-  team_streams_usage: 13,
-  business_streams_usage: 11,
+  hobby_streams_usage: 9,
+  team_streams_usage: 8,
+  business_streams_usage: 7,
   egress_usage: 13,
 } as const;
 
-/** What one app may run, whatever it pays. */
+/** What each of one app's streams may carry, whatever it pays. */
 export interface Limits {
-  maxStreams: number;
   subscribersPerStream: number;
   eventKiB: number;
   /** The longest a stream lasts. */
@@ -24,7 +23,10 @@ export interface Limits {
   streamMiB: number;
 }
 
-/** A paid plan: one app's limits, the streams and egress its monthly price prepays, and what a stream above them costs. */
+/**
+ * A paid plan: one app's limits, the streams and egress its monthly price prepays, and what a stream above
+ * them costs. No plan caps how many streams run at once: each one above the prepaid ones is billed.
+ */
 export interface Plan extends Limits {
   name: string;
   /** EUR cents a month, per app. */
@@ -39,9 +41,8 @@ export const HOBBY: Plan = {
   name: 'Hobby',
   cents: CENTS.hobby_monthly,
   extraStreamCents: CENTS.hobby_streams_usage,
-  prepaidStreams: 40,
-  prepaidEgressGb: 25,
-  maxStreams: 500,
+  prepaidStreams: 25,
+  prepaidEgressGb: 50,
   subscribersPerStream: 2,
   eventKiB: 32,
   streamMinutes: 60,
@@ -53,8 +54,7 @@ export const TEAM: Plan = {
   cents: CENTS.team_monthly,
   extraStreamCents: CENTS.team_streams_usage,
   prepaidStreams: 500,
-  prepaidEgressGb: 250,
-  maxStreams: 1_500,
+  prepaidEgressGb: 500,
   subscribersPerStream: 3,
   eventKiB: 64,
   streamMinutes: 180,
@@ -65,9 +65,8 @@ export const BUSINESS: Plan = {
   name: 'Business',
   cents: CENTS.business_monthly,
   extraStreamCents: CENTS.business_streams_usage,
-  prepaidStreams: 1_500,
+  prepaidStreams: 2_500,
   prepaidEgressGb: 1_000,
-  maxStreams: 5_000,
   subscribersPerStream: 5,
   eventKiB: 128,
   streamMinutes: 360,
@@ -76,8 +75,11 @@ export const BUSINESS: Plan = {
 
 export const PLANS: Plan[] = [HOBBY, TEAM, BUSINESS];
 
-/** One app per team, its development environment, never billed. Past its egress it pauses until the 1st of the month. */
-export const FREE_APP: Limits & { egressGb: number } = {
+/**
+ * One app per team, its development environment, never billed. Unlike the paid plans it has a maximum of
+ * streams at once, and past its egress it pauses until the 1st of the month.
+ */
+export const FREE_APP: Limits & { maxStreams: number; egressGb: number } = {
   maxStreams: 5,
   subscribersPerStream: 2,
   eventKiB: 32,
@@ -98,10 +100,10 @@ export interface Month {
 
 /**
  * What an app's month costs, as the cloud app bills it: the plan's price, each stream of the peak
- * above the prepaid ones, never past the plan's maximum, and each whole GB above the prepaid ones.
+ * above the prepaid ones, and each whole GB above the prepaid ones.
  */
 export function monthOf(plan: Plan, peakStreams: number, egressGb: number): Month {
-  const extraStreams = Math.max(0, Math.min(peakStreams, plan.maxStreams) - plan.prepaidStreams);
+  const extraStreams = Math.max(0, peakStreams - plan.prepaidStreams);
   const extraGb = Math.max(0, Math.ceil(egressGb) - plan.prepaidEgressGb);
 
   return { extraStreams, extraGb, cents: plan.cents + extraStreams * plan.extraStreamCents + extraGb * EXTRA_GB_CENTS };

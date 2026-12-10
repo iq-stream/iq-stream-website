@@ -17,8 +17,9 @@ const free =`${formatNumber(FREE_APP.maxStreams)} concurrent streams of up to ${
   <Fragment slot="title">A plan for each app.</Fragment>
   <Fragment slot="aside">
     <p>
-      Each app has a plan of its own, so one can run on Hobby and another on Business. Pick the plan whose maximum fits
-      your busiest minute: its price prepays streams and egress, and usage covers the rest.
+      Each app has a plan of its own, so one can run on Hobby and another on Business. No plan caps the streams an app
+      runs at once: its price prepays streams and egress, and usage covers the rest. Pick the plan whose prepaid streams
+      fit your usual busiest minute: each larger one prepays more, and charges less for each stream above them.
     </p>
     <p>
       Above the prepaid ones, each extra concurrent stream at the month’s peak costs {extraStreams}, and every plan
@@ -43,7 +44,7 @@ const free =`${formatNumber(FREE_APP.maxStreams)} concurrent streams of up to ${
       <div>
         <p class="eyebrow">Custom</p>
         <p class="bar__text">
-          <strong>For teams shipping agents at scale.</strong> More concurrent streams, longer streams and terms of your
+          <strong>For teams shipping agents at scale.</strong> Larger prepaid quotas, longer streams and terms of your
           own.
         </p>
       </div>

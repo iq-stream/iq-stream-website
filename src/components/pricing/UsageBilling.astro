@@ -22,8 +22,8 @@ const rules = [
     text: `Each GB your app sends above the prepaid ones costs ${extraGb}, with the month’s total rounded up to the whole GB.`,
   },
   {
-    title: 'A ceiling, not a surprise.',
-    text: 'Past your plan’s maximum, new streams are refused, and the peak never bills past it. Your team’s Owner gets an email at 80% and at 100% of each prepaid quota.',
+    title: 'No ceiling, no surprise.',
+    text: 'No plan refuses a stream for running too many at once: a peak above the prepaid ones only bills the extra streams. Your team’s Owner gets an email at 80% and at 100% of each prepaid quota.',
   },
 ];
 
@@ -31,7 +31,7 @@ const examples: { plan: Plan; peak: number; egressGb: number }[] = [
   { plan: HOBBY, peak: HOBBY.prepaidStreams, egressGb: 20 },
   { plan: HOBBY, peak: onePast, egressGb: 20 },
   { plan: TEAM, peak: 650, egressGb: 300 },
-  { plan: BUSINESS, peak: BUSINESS.maxStreams, egressGb: 1_200 },
+  { plan: BUSINESS, peak: 6_000, egressGb: 1_200 },
 ];
 
 const months = examples.map(({ plan, peak, egressGb }) => {

@@ -10,9 +10,10 @@ import UsageBilling from '../components/pricing/UsageBilling.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { BUSINESS, EXTRA_GB_CENTS, FREE_APP, HOBBY, PLANS } from '../consts/pricing';
 import { CONTACT, GET_STARTED, SITE_NAME } from '../consts/site';
-import { formatCents, formatGigabytes, formatNumber, formatUnitPrice, listOr } from '../utils/format';
+import { formatCents, formatGigabytes, formatNumber, formatUnitPrice, listAnd, listOr } from '../utils/format';
 
 const planNames = listOr(PLANS.map(({ name }) => name));
+const extraStreams = listAnd(PLANS.map(({ name, extraStreamCents }) => `${formatUnitPrice(extraStreamCents)} on ${name}`));
 const freeApp = `${formatNumber(FREE_APP.maxStreams)} concurrent streams and ${formatGigabytes(FREE_APP.egressGb)} of egress a month`;
 ---
 
@@ -59,10 +60,11 @@ const freeApp = `${formatNumber(FREE_APP.maxStreams)} concurrent streams and ${f
           pauses until the 1st. Every other app of the team, such as the one in production, runs on {planNames}.
         </p>
       </Row>
-      <Row title="What happens at my plan’s maximum?">
+      <Row title="Is there a maximum of streams at once?">
         <p>
-          New streams are refused until one ends, and the month’s peak never bills past the maximum. Your team’s Owner
-          gets an email at 80% and at 100% of each prepaid quota, so you can move to a larger plan first.
+          Not on a paid plan: no stream is refused for running too many at once. Each stream of the month’s peak above the
+          prepaid ones costs {extraStreams}. Your team’s Owner gets an email at 80% and at 100% of each prepaid quota, so
+          you can move to a larger plan, which prepays more and charges less per stream, first.
         </p>
       </Row>
       <Row title="Can I change plans?">
