@@ -1,6 +1,7 @@
 ---
 interface Props {
-  items: string[];
+  /** A name, or a name and where it links to. */
+  items: (string | { label: string; href: string })[];
   /** Unboxed text after the chips. */
   note?: string;
   /** Strike the items through: things deliberately left out. */
@@ -14,7 +15,17 @@ const { items, note, strike = false, size = 'md', class: className } = Astro.pro
 ---
 
 <ul class:list={['chips', { 'chips--strike': strike, 'chips--lg': size === 'lg' }, className]}>
-  {items.map((item) => <li class="chip">{item}</li>)}
+  {
+    items.map((item) =>
+      typeof item === 'string' ? (
+        <li class="chip">{item}</li>
+      ) : (
+        <li class="chip">
+          <a href={item.href} target="_blank" rel="noopener">{item.label} ↗</a>
+        </li>
+      ),
+    )
+  }
   {note && <li class="chips__note">{note}</li>}
 </ul>
 
@@ -36,6 +47,12 @@ const { items, note, strike = false, size = 'md', class: className } = Astro.pro
     border: 1px solid var(--rule);
     border-radius: var(--r-md);
     color: var(--fg1);
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: var(--s-1);
+    }
 
     .chips--strike & {
       color: var(--fg2);

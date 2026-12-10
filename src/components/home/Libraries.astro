@@ -2,7 +2,6 @@
 import { LIBRARIES } from '../../consts/product';
 import Chips from '../Chips.astro';
 
-const linkLabel = { GitHub: 'GitHub repository', npm: 'The package on npm' };
 ---
 
 <ul class="libraries">
@@ -16,9 +15,11 @@ const linkLabel = { GitHub: 'GitHub repository', npm: 'The package on npm' };
           <p class="label">{frameworks.label}</p>
           <Chips items={frameworks.items} size="lg" />
         </div>
-        <a class="library__link" href={href} target="_blank" rel="noopener">
-          {linkLabel[host]} →
-        </a>
+        {host === 'npm' && (
+          <a class="library__link" href={href} target="_blank" rel="noopener">
+            The package on npm →
+          </a>
+        )}
       </li>
     ))
   }

@@ -13,7 +13,6 @@ import Section from '../components/Section.astro';
 import Stat from '../components/Stat.astro';
 import DataPath from '../components/home/DataPath.astro';
 import Libraries from '../components/home/Libraries.astro';
-import NeuronIQ from '../components/home/NeuronIQ.astro';
 import ReplayChart from '../components/home/ReplayChart.astro';
 import TrafficShapes from '../components/home/TrafficShapes.astro';
 import WorksWith from '../components/home/WorksWith.astro';
@@ -31,7 +30,8 @@ import {
   THROUGHPUT_MULTIPLE,
 } from '../consts/benchmark';
 import { BUSINESS } from '../consts/pricing';
-import { ARTICLE, GET_STARTED, PAGES, SITE_NAME } from '../consts/site';
+import GitHubMark from '../assets/github.svg';
+import { ARTICLE, GET_STARTED, GITHUB, PAGES, SITE_NAME } from '../consts/site';
 import { formatNumber } from '../utils/format';
 import {RUNS_ON_ONE_VCPU} from "../consts/providers.ts";
 
@@ -101,13 +101,13 @@ const contract = [
 
 <BaseLayout
   title="Stream LLM tokens"
-  description={`${SITE_NAME} is a streaming server built for one job: carrying the tokens of an LLM answer from your application backend to your users’ browsers, in real time.`}
+  description={`${SITE_NAME} is an open source streaming server built for one job: carrying the tokens of an LLM answer from your application backend to your users’ browsers, in real time.`}
 >
   <PageHero
     eyebrow={`${SITE_NAME} · one job, done properly`}
     lead={`${SITE_NAME} is a streaming server built for one job: carrying the tokens of an LLM answer from your application backend to your users’ browsers, in real time.`}
     actions={[
-      { ...GET_STARTED, variant: 'primary' },
+      { ...GITHUB, variant: 'primary', icon: GitHubMark },
       { label: 'See the benchmark →', href: PAGES.performance },
     ]}
     metrics={[
@@ -148,7 +148,7 @@ const contract = [
   <Section
     id="what"
     eyebrow={`What ${SITE_NAME} is`}
-    lead={`${SITE_NAME} is a streaming server specialized in a single task: relaying LLM output from application backends to browsers. Its central idea is the stream: one answer from one agent, with a beginning and an end.`}
+    lead={`${SITE_NAME} is an open source streaming server specialized in a single task: relaying LLM output from application backends to browsers. Its central idea is the stream: one answer from one agent, with a beginning and an end.`}
   >
     <Fragment slot="title">Doing one thing is what makes it <em>fast</em>.</Fragment>
     <RuledGrid slot="aside" items={steps} variant="display" numbered />
@@ -161,7 +161,7 @@ const contract = [
     eyebrow="Official libraries"
     lead="For PHP, JavaScript and Python, an official library signs the tokens, holds the connection while the model writes and closes each answer for you. Its adapters publish the runs of the most used agent frameworks in a few lines."
   >
-    <Fragment slot="title">Ready for the <em>framework you use</em>.</Fragment>
+    <Fragment slot="title">Ready for the <em>agentic framework</em> you use.</Fragment>
     <Libraries />
   </Section>
 
@@ -277,7 +277,8 @@ const contract = [
     variant="cta"
     lead={`${SITE_NAME} is the streaming layer AI products should have had from the start: built for tokens, fast on a single CPU, resilient to every dropped connection, and ready to host one app or thousands.`}
     actions={[
-      { ...GET_STARTED, variant: 'primary' },
+      { ...GITHUB, variant: 'primary', icon: GitHubMark },
+      { ...GET_STARTED, variant: 'outline' },
       { label: 'See the benchmark →', href: PAGES.performance },
       { label: 'For cloud providers →', href: PAGES.cloud },
     ]}

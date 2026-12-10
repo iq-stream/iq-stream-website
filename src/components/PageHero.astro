@@ -1,4 +1,5 @@
 ---
+import type { SvgComponent } from 'astro/types';
 import Button, { type ButtonVariant } from './Button.astro';
 import Grid from './Grid.astro';
 import Stat from './Stat.astro';
@@ -7,6 +8,8 @@ export interface Action {
   label: string;
   href: string;
   variant?: ButtonVariant;
+  /** An SVG file imported as a component, shown before the label. */
+  icon?: SvgComponent;
 }
 
 export interface Metric {
@@ -43,8 +46,9 @@ const hasAside = Astro.slots.has('aside');
             {lead && <p class="lede">{lead}</p>}
             <slot />
             <div class="actions">
-              {actions.map(({ label, href, variant }) => (
+              {actions.map(({ label, href, variant, icon: Icon }) => (
                 <Button href={href} variant={variant}>
+                  {Icon && <Icon class="actions__icon" aria-hidden="true" />}
                   {label}
                 </Button>
               ))}
@@ -80,8 +84,9 @@ const hasAside = Astro.slots.has('aside');
           {lead && <p>{lead}</p>}
         </div>
         <div class="actions actions--stacked">
-          {actions.map(({ label, href, variant }) => (
+          {actions.map(({ label, href, variant, icon: Icon }) => (
             <Button href={href} variant={variant}>
+              {Icon && <Icon class="actions__icon" aria-hidden="true" />}
               {label}
             </Button>
           ))}
@@ -137,6 +142,11 @@ const hasAside = Astro.slots.has('aside');
     flex-wrap: wrap;
     gap: var(--s-3);
     margin-top: var(--s-6);
+  }
+
+  .actions__icon {
+    width: 1.125em;
+    height: 1.125em;
   }
 
   // Hero only: a full-width row under the actions, such as the frameworks a product works with.

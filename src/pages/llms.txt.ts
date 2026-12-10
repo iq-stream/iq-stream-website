@@ -41,7 +41,7 @@ ${NAV.map(({ href, label }) => `- [${label}](${url(href)}): ${about[href]}`).joi
 
 ## Official libraries
 
-${LIBRARIES.map(({ name, href, install, text, frameworks }) => `- [${name}](${href}): ${text} ${frameworks.label} ${listAnd(frameworks.items)}. Install with \`${install}\`.`).join('\n')}
+${LIBRARIES.map(({ name, href, install, text, frameworks }) => `- [${name}](${href}): ${text} ${frameworks.label} ${listAnd(frameworks.items.map(({ label, href }) => `[${label}](${href})`))}. Install with \`${install}\`.`).join('\n')}
 
 ## Get started
 

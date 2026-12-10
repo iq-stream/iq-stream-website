@@ -1,7 +1,8 @@
 ---
 import Button from './Button.astro';
 import Logo from './Logo.astro';
-import { GET_STARTED, NAV, NEURON_IQ, PAGES, SITE_NAME } from '../consts/site';
+import GitHubMark from '../assets/github.svg';
+import { GET_STARTED, GITHUB, NAV, PAGES, SITE_NAME } from '../consts/site';
 
 const trim = (path: string) => path.replace(/\/$/, '') || '/';
 const current = trim(Astro.url.pathname);
@@ -20,13 +21,16 @@ const current = trim(Astro.url.pathname);
           </li>
         ))
       }
-      <li>
-        <a href={NEURON_IQ.href} target="_blank" rel="noopener">{NEURON_IQ.name}</a>
-      </li>
     </ul>
-    <Button href={GET_STARTED.href} variant="outline" class="header__cta">
-      <span>{GET_STARTED.short}<span class="header__cta-more">{GET_STARTED.label.slice(GET_STARTED.short.length)}</span></span>
-    </Button>
+    <div class="header__actions">
+      <Button href={GITHUB.href} class="header__github">
+        <GitHubMark class="header__github-mark" aria-hidden="true" />
+        <span class="header__github-label">GitHub</span>
+      </Button>
+      <Button href={GET_STARTED.href} variant="outline">
+        <span>{GET_STARTED.short}<span class="header__cta-more">{GET_STARTED.label.slice(GET_STARTED.short.length)}</span></span>
+      </Button>
+    </div>
   </nav>
 </header>
 
@@ -60,9 +64,37 @@ const current = trim(Astro.url.pathname);
     text-decoration: none;
   }
 
-  .header__cta {
+  .header__actions {
     grid-area: cta;
     justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  // The mark alone, in a square button. Phones go without: it does not fit beside the brand and the call to action.
+  .header__actions .header__github {
+    display: none;
+    padding-inline: var(--s-3);
+
+    @include up(sm) {
+      display: inline-flex;
+    }
+  }
+
+  .header__github-mark {
+    width: 1.125em;
+    height: 1.125em;
+  }
+
+  // The button's name, for screen readers only.
+  .header__github-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   // Phones get the short label: the full one does not fit beside the brand.

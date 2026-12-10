@@ -38,11 +38,10 @@ export const ARTICLE = {
   href: 'https://www.neuron-ai.dev/blog/event-broadcasting-vs-ai-agent-streaming/',
 };
 
-/** The Neuron AI professional services IQ-Stream belongs to. */
-export const NEURON_IQ = {
-  name: 'Neuron IQ',
-  label: 'Go to Neuron IQ',
-  href: 'https://neuron-iq.dev',
+/** The open source server's repository. */
+export const GITHUB = {
+  label: 'Star on GitHub',
+  href: 'https://github.com/neuron-core/iq-stream',
 };
 
 export const PAGES = {
