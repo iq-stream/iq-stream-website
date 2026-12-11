@@ -46,7 +46,7 @@ export const LIBRARIES: Library[] = [
   },
   {
     name: 'JavaScript and TypeScript',
-    install: 'npm install @neuron-core/iq-stream',
+    install: 'npm install @iq-stream/iq-stream',
     href: JS_REPO,
     host: 'GitHub',
     text: 'Tokens, tickets and a publisher for Node.js backends, used directly or through an adapter.',
@@ -79,8 +79,8 @@ export const LIBRARIES: Library[] = [
   },
   {
     name: 'In the browser',
-    install: 'npm install @neuron-core/iq-stream',
-    href: 'https://www.npmjs.com/package/@neuron-core/iq-stream',
+    install: 'npm install @iq-stream/iq-stream',
+    href: 'https://www.npmjs.com/package/@iq-stream/iq-stream',
     host: 'npm',
     text: 'Optional: a subscriber that tells your page how each answer ended, and bridges that plug the stream into your chat UI.',
     frameworks: {

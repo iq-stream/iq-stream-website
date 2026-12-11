@@ -215,7 +215,7 @@ def answer_chat(chat_id: str, message: str, stream_id: str) -> None:
 
 IQ-Stream never reads the events it relays, so the format is your choice: AG-UI, the data stream of the Vercel AI SDK, plain text, or your own. The LangChain adapter sends LangGraph's own stream parts by default, the format `useStream` reads, and AG-UI events with the `iq-stream-langchain[ag-ui]` extra. There are adapters with the same shape for LlamaIndex, CrewAI, Agno and Haystack.
 
-Not working in Python? The same flow is available in PHP with [iq-stream-php](https://github.com/iq-stream/iq-stream-php), which Neuron AI uses natively, and in JavaScript with [@neuron-core/iq-stream](https://github.com/iq-stream/iq-stream-js), which also has adapters for LangChain.js and Mastra, plus bridges for the `useChat` hook of the Vercel AI SDK and for AG-UI front ends like CopilotKit. For any other language, the HTTP interface is small enough to call with the client you already use.
+Not working in Python? The same flow is available in PHP with [iq-stream-php](https://github.com/iq-stream/iq-stream-php), which Neuron AI uses natively, and in JavaScript with [@iq-stream/iq-stream](https://github.com/iq-stream/iq-stream-js), which also has adapters for LangChain.js and Mastra, plus bridges for the `useChat` hook of the Vercel AI SDK and for AG-UI front ends like CopilotKit. For any other language, the HTTP interface is small enough to call with the client you already use.
 
 ## In the browser
 
