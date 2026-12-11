@@ -3,7 +3,7 @@ title: 'IQ-Stream 1.0: Open Source Streaming Server for AI Agent Responses'
 description: 'IQ-Stream 1.0 is on GitHub: a Rust server that streams AI agent answers from your backend to the browser over Server-Sent Events, and resumes exactly where a dropped connection stopped.'
 date: 2026-12-01
 cover: ./cover.png
-coverAlt: 'IQ-Stream 1.0, agent streaming server, github.com/neuron-core/iq-stream'
+coverAlt: 'IQ-Stream 1.0, agent streaming server, github.com/iq-stream/iq-stream'
 ---
 
 IQ-Stream 1.0 is on GitHub, and from today you can run it on your own infrastructure: [github.com/iq-stream/iq-stream](https://github.com/iq-stream/iq-stream).
