@@ -41,7 +41,7 @@ export const ARTICLE = {
 /** The open source server's repository. */
 export const GITHUB = {
   label: 'Star on GitHub',
-  href: 'https://github.com/neuron-core/iq-stream',
+  href: 'https://github.com/iq-stream/iq-stream',
 };
 
 export const PAGES = {

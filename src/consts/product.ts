@@ -22,23 +22,23 @@ export interface Framework {
   href: string;
 }
 
-const PHP_REPO = 'https://github.com/neuron-core/iq-stream-php';
-const JS_REPO = 'https://github.com/neuron-core/iq-stream-js';
-const PYTHON_REPO = 'https://github.com/neuron-core/iq-stream-python';
+const PHP_REPO = 'https://github.com/iq-stream/iq-stream-php';
+const JS_REPO = 'https://github.com/iq-stream/iq-stream-js';
+const PYTHON_REPO = 'https://github.com/iq-stream/iq-stream-python';
 const JS_PACKAGES = `${JS_REPO}/tree/main/packages`;
 const PYTHON_PACKAGES = `${PYTHON_REPO}/tree/main/packages`;
 
 const PHP_FRAMEWORKS: Framework[] = [
   { label: 'PHP', href: PHP_REPO },
   { label: 'Neuron AI', href: 'https://github.com/neuron-core/neuron-ai/blob/4.x/skills/neuron-streaming/SKILL.md#iqstreamchannel' },
-  { label: 'Laravel AI SDK', href: 'https://github.com/neuron-core/iq-stream-laravel' },
+  { label: 'Laravel AI SDK', href: 'https://github.com/iq-stream/iq-stream-laravel' },
 ];
 
 /** The official client libraries: three backends, then the browser. */
 export const LIBRARIES: Library[] = [
   {
     name: 'PHP',
-    install: 'composer require neuron-core/iq-stream-php',
+    install: 'composer require iq-stream/iq-stream-php',
     href: PHP_REPO,
     host: 'GitHub',
     text: 'Tokens, tickets and a publisher for PHP 8.1 and later, with no dependencies.',

@@ -6,7 +6,7 @@ cover: ./cover.png
 coverAlt: 'Only what’s new leaves the server. A 4,000-token answer: 431 KB as plain text, 70 KB with gzip.'
 ---
 
-IQ-Stream 1.1.0 is on GitHub: [github.com/neuron-core/iq-stream](https://github.com/neuron-core/iq-stream). It brings one new feature, and it's the kind you'll never see in your code. The events your agents stream now travel to the browser compressed with gzip. A stream of AG-UI events leaves the server at about 15% of its size, every browser already knows how to unpack it, and the server needs only one kilobyte of memory per connected browser to do it.
+IQ-Stream 1.1.0 is on GitHub: [github.com/iq-stream/iq-stream](https://github.com/iq-stream/iq-stream). It brings one new feature, and it's the kind you'll never see in your code. The events your agents stream now travel to the browser compressed with gzip. A stream of AG-UI events leaves the server at about 15% of its size, every browser already knows how to unpack it, and the server needs only one kilobyte of memory per connected browser to do it.
 
 If you read the 1.0 announcement, you may remember the section about costs. Running IQ-Stream on the same private network as your workers removes the first trip of every token, from your backend to the streaming server. The second trip, from the server to your user's browser, can't be removed. It's the whole point of streaming. With 1.1 it can at least be a lot lighter.
 
@@ -80,7 +80,7 @@ IQ-Stream turns it around. Each worker thread of the server, one per CPU, has a 
 
 Two more details make it work for streaming. Every write is flushed whole, so the browser can unpack a token the moment it arrives, instead of waiting for the compressor to fill a buffer. And all the writes of a connection, put end to end, form one ordinary gzip stream, the same thing a browser receives when it downloads a compressed web page, so there's nothing special to decode on the other side. The compression also happens outside the lock that protects the stream, so a worker publishing tokens never waits for a browser's events to be compressed.
 
-The result: 10,000 connected browsers cost IQ-Stream about 10 MB of memory for compression, where Mercure would need about 10 GB. If you're curious about the code, it's all in [`src/stream/gzip.rs`](https://github.com/neuron-core/iq-stream/blob/main/src/stream/gzip.rs), and [`docs/architecture.md`](https://github.com/neuron-core/iq-stream/blob/main/docs/architecture.md) explains the design.
+The result: 10,000 connected browsers cost IQ-Stream about 10 MB of memory for compression, where Mercure would need about 10 GB. If you're curious about the code, it's all in [`src/stream/gzip.rs`](https://github.com/iq-stream/iq-stream/blob/main/src/stream/gzip.rs), and [`docs/architecture.md`](https://github.com/iq-stream/iq-stream/blob/main/docs/architecture.md) explains the design.
 
 ## What changes in your code: nothing
 
@@ -91,9 +91,9 @@ Publishing doesn't change either. Your workers send events to IQ-Stream exactly 
 So upgrading means pulling the new image. If you followed the 1.0 quick start and run the `1` tag, your next pull already gets 1.1. Stop the old container with a grace period, so the answers in progress can finish:
 
 ```bash
-docker pull ghcr.io/neuron-core/iq-stream:1
+docker pull ghcr.io/iq-stream/iq-stream:1
 docker stop -t 35 iq-stream && docker rm iq-stream
-docker run -d --name iq-stream --env-file .env -p 8080:8080 ghcr.io/neuron-core/iq-stream:1
+docker run -d --name iq-stream --env-file .env -p 8080:8080 ghcr.io/iq-stream/iq-stream:1
 ```
 
 If you prefer to receive only the patch releases of this version, pin the `1.1` tag instead. When the server starts, the `listening` line it writes to the log now includes `"compression":true`.
@@ -186,4 +186,4 @@ Yes. Set `COMPRESSION=0` in the server's environment, and every client receives 
 
 Streaming an agent's answer means sending a long sequence of small, repetitive events to one browser. That's a bad shape for a bill and a very good shape for compression. With 1.1, IQ-Stream takes advantage of it by default, for every browser, without any change to your code, and without trading your memory for your bandwidth.
 
-Pull the new image, open the Network tab, and look at the size of your streams. If your numbers are different from mine, or you find a case where compression gets in the way, open an issue on [GitHub](https://github.com/neuron-core/iq-stream). As always, I want to know.
+Pull the new image, open the Network tab, and look at the size of your streams. If your numbers are different from mine, or you find a case where compression gets in the way, open an issue on [GitHub](https://github.com/iq-stream/iq-stream). As always, I want to know.

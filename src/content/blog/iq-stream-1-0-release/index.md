@@ -6,7 +6,7 @@ cover: ./cover.png
 coverAlt: 'IQ-Stream 1.0, agent streaming server, github.com/neuron-core/iq-stream'
 ---
 
-IQ-Stream 1.0 is on GitHub, and from today you can run it on your own infrastructure: [github.com/neuron-core/iq-stream](https://github.com/neuron-core/iq-stream).
+IQ-Stream 1.0 is on GitHub, and from today you can run it on your own infrastructure: [github.com/iq-stream/iq-stream](https://github.com/iq-stream/iq-stream).
 
 IQ-Stream is a server that does one job. It carries the answer of an AI agent from your application backend to your users' browsers while the model is still writing it, using Server-Sent Events, a standard every browser already supports. If the connection drops in the middle of an answer, the browser reconnects and continues from the exact event where it stopped, without missing or repeating anything. It's written in Rust, it ships as a single binary and as a Docker image, and your backend talks to it with HTTP/HTTPS, so it works with PHP, Python, JavaScript, or any other language.
 
@@ -77,7 +77,7 @@ echo "APP_SECRET=$(openssl rand -hex 32)" >> .env
 Start the server and check that it answers:
 
 ```bash
-docker run -d --name iq-stream --env-file .env -p 8080:8080 ghcr.io/neuron-core/iq-stream:1
+docker run -d --name iq-stream --env-file .env -p 8080:8080 ghcr.io/iq-stream/iq-stream:1
 
 curl http://localhost:8080/healthz
 # {"status":"ok"}
@@ -215,7 +215,7 @@ def answer_chat(chat_id: str, message: str, stream_id: str) -> None:
 
 IQ-Stream never reads the events it relays, so the format is your choice: AG-UI, the data stream of the Vercel AI SDK, plain text, or your own. The LangChain adapter sends LangGraph's own stream parts by default, the format `useStream` reads, and AG-UI events with the `iq-stream-langchain[ag-ui]` extra. There are adapters with the same shape for LlamaIndex, CrewAI, Agno and Haystack.
 
-Not working in Python? The same flow is available in PHP with [iq-stream-php](https://github.com/neuron-core/iq-stream-php), which Neuron AI uses natively, and in JavaScript with [@neuron-core/iq-stream](https://github.com/neuron-core/iq-stream-js), which also has adapters for LangChain.js and Mastra, plus bridges for the `useChat` hook of the Vercel AI SDK and for AG-UI front ends like CopilotKit. For any other language, the HTTP interface is small enough to call with the client you already use.
+Not working in Python? The same flow is available in PHP with [iq-stream-php](https://github.com/iq-stream/iq-stream-php), which Neuron AI uses natively, and in JavaScript with [@neuron-core/iq-stream](https://github.com/iq-stream/iq-stream-js), which also has adapters for LangChain.js and Mastra, plus bridges for the `useChat` hook of the Vercel AI SDK and for AG-UI front ends like CopilotKit. For any other language, the HTTP interface is small enough to call with the client you already use.
 
 ## In the browser
 
@@ -265,11 +265,11 @@ HTTP2=1 PORT=443 ./iq-stream
 
 Your ACME client renews the files; the server needs no restart. It compares them with what it loaded every minute, and at once on `SIGHUP`, so a renewal hook can run `kill -HUP <pid>`. New connections get the new certificate and open ones keep theirs. A pair it cannot use, such as a new key next to the old certificate halfway through a renewal, is logged as `certificate_reload_failed` and the current certificate stays. Binding port 443 as a non-root user needs `setcap 'cap_net_bind_service=+ep' iq-stream`.
 
-In your own account on a cloud provider, the server can also sit behind the provider's network load balancer, such as AWS's Network Load Balancer or Google Cloud's passthrough Network Load Balancer, with this one server as its target, since a stream's publish and its subscribers must reach the same server (see [Run several servers](https://github.com/neuron-core/iq-stream#run-several-servers)). A TCP listener on port 443 forwards each connection to the server still encrypted, so the server keeps its certificate and everything above holds. Point the load balancer's health check at `/healthz`, over HTTPS.
+In your own account on a cloud provider, the server can also sit behind the provider's network load balancer, such as AWS's Network Load Balancer or Google Cloud's passthrough Network Load Balancer, with this one server as its target, since a stream's publish and its subscribers must reach the same server (see [Run several servers](https://github.com/iq-stream/iq-stream#run-several-servers)). A TCP listener on port 443 forwards each connection to the server still encrypted, so the server keeps its certificate and everything above holds. Point the load balancer's health check at `/healthz`, over HTTPS.
 
 Backends on the same private network as the server can publish without encryption: `PLAIN_PORT=8080` adds a second port that answers plain HTTP, as the server does without TLS. Keep that port closed to the internet, with a firewall or a security group.
 
-The [README](https://github.com/neuron-core/iq-stream#readme) covers the rest, from HTTPS without a proxy to per-app limits and Prometheus metrics.
+The [README](https://github.com/iq-stream/iq-stream#readme) covers the rest, from HTTPS without a proxy to per-app limits and Prometheus metrics.
 
 ## The numbers, and how to check them yourself
 
@@ -280,7 +280,7 @@ On a single vCPU of an AWS Graviton4 machine, Laravel Reverb couldn't hold the l
 These are our numbers, measured without TLS and with IQ-Stream grouping events into writes every 50 milliseconds (`FLUSH_INTERVAL_MS=50`). The full methodology is in the repository, and that's the nice part of publishing the code: you don't have to trust me. With Docker installed, this runs the same comparison on your machine in about twelve minutes:
 
 ```bash
-git clone https://github.com/neuron-core/iq-stream.git
+git clone https://github.com/iq-stream/iq-stream.git
 cd iq-stream
 bench/run.sh
 ```
@@ -329,4 +329,4 @@ All of them. IQ-Stream sits after the model and never reads the events it relays
 
 ## Wrapping up
 
-Streaming is the moment your agent meets the person using it, and it's the first thing users judge. With IQ-Stream on GitHub, you can run the piece of infrastructure I wish I had when I started building agents in PHP on your own servers, and read every line of how it works. Try it with your agents, and if you hit a limit I didn't think of, open an issue on [GitHub](https://github.com/neuron-core/iq-stream). That's exactly how this whole project started.
+Streaming is the moment your agent meets the person using it, and it's the first thing users judge. With IQ-Stream on GitHub, you can run the piece of infrastructure I wish I had when I started building agents in PHP on your own servers, and read every line of how it works. Try it with your agents, and if you hit a limit I didn't think of, open an issue on [GitHub](https://github.com/iq-stream/iq-stream). That's exactly how this whole project started.
