@@ -3,7 +3,7 @@ import '../styles/global.scss';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { ARCHITECTURES, LANGUAGES } from '../consts/product';
-import { ANALYTICS_SCRIPT, COVER, SITE_NAME, SITE_SUMMARY } from '../consts/site';
+import { ANALYTICS_SCRIPT, COVER, SITE_NAME, SITE_SUMMARY, SOCIAL } from '../consts/site';
 import { listAnd } from '../utils/format';
 
 interface Props {
@@ -11,8 +11,8 @@ interface Props {
   description: string;
   /** The social preview card and the page's main image: the site's cover when left out. */
   image?: typeof COVER;
-  /** A blog article: its publication date makes the page an article for social cards and search engines. */
-  article?: { published: Date };
+  /** A blog article: its publication date and author make the page an article for social cards and search engines. */
+  article?: { published: Date; author: string };
 }
 
 const { title, description, image = COVER, article } = Astro.props;
@@ -46,6 +46,7 @@ const structuredData = {
       image: coverUrl,
       applicationCategory: 'DeveloperApplication',
       applicationSubCategory: 'LLM streaming server',
+      sameAs: [SOCIAL.linkedin.href, SOCIAL.x.href],
       operatingSystem: `Docker (${ARCHITECTURES.join(', ')})`,
       featureList: [
         'Streams LLM output to browsers over Server-Sent Events, read with the built-in EventSource',
@@ -81,6 +82,7 @@ const structuredData = {
             description,
             image: coverUrl,
             datePublished: article.published.toISOString(),
+            author: { '@type': 'Person', name: article.author },
             inLanguage: 'en',
             mainEntityOfPage: { '@id': `${pageUrl}#webpage` },
             isPartOf: { '@id': `${homeUrl}#website` },
@@ -104,6 +106,7 @@ const analyticsScript = process.env.VERCEL_ENV === 'preview' ? '' : ANALYTICS_SC
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {article && <meta name="author" content={article.author} />}
     <link rel="canonical" href={pageUrl} />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <!-- Matches --ink, the header's background. -->
@@ -125,6 +128,7 @@ const analyticsScript = process.env.VERCEL_ENV === 'preview' ? '' : ANALYTICS_SC
     <meta property="og:image:height" content={String(image.height)} />
     <meta property="og:image:alt" content={image.alt} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={SOCIAL.x.handle} />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={coverUrl} />

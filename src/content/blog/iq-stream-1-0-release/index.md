@@ -2,6 +2,7 @@
 title: 'IQ-Stream 1.0: Open Source Streaming Server for AI Agent Responses'
 description: 'IQ-Stream 1.0 is on GitHub: a Rust server that streams AI agent answers from your backend to the browser over Server-Sent Events, and resumes exactly where a dropped connection stopped.'
 date: 2026-12-01
+author: 'Valerio Barbera'
 cover: ./cover.png
 coverAlt: 'IQ-Stream 1.0, agent streaming server, github.com/iq-stream/iq-stream'
 ---
@@ -12,15 +13,15 @@ IQ-Stream is a server that does one job. It carries the answer of an AI agent fr
 
 It exists because of my experience building [Neuron AI](https://neuron-ai.dev). When I added the streaming architecture to the framework, I connected our agents to the real-time servers every PHP developer already knows, and I spent months tuning them to carry something they weren't designed for. I told the long version of that story on the Neuron AI blog, in [Event Broadcasting vs. AI Agent Streaming](https://www.neuron-ai.dev/blog/event-broadcasting-vs-ai-agent-streaming/). Here you'll find the short one. I'll start from the basics, because many of you are building your first agent right now and not all of this is obvious. Then we'll go from the first `docker run` to an agent streaming its answer into a web page.
 
-IQ-Stream already has libraries for the most used agentic framework like LangChain, Mastra, LlamaIndex, Neuron AI, and others: https://iq-stream.dev/#frameworks
+IQ-Stream already has libraries for the most used agentic frameworks like LangChain, Mastra, LlamaIndex, Neuron AI, and others: https://iq-stream.dev/#frameworks
 
 ## Why an AI agent needs a server in the middle
 
 A large language model (LLM) doesn't produce its answer all at once. It writes it in small pieces called tokens, roughly a word each, at something like 50 to 100 tokens per second. Streaming means sending every piece to the browser as soon as it's ready, so the user starts reading right away instead of staring at a spinner.
 
-An agent is a program built around the model that can also do things. It reads a document, calls a tool that queries your database, waits for an external API, and only then writes the final answer. That can easily take a minute. The first thing everyone tries is running the agent inside the controller and writing the tokens into the HTTP response. It works for short answers. For long ones, the HTTP default timeout iss an hard limit, or the idle timeout of your load balancer can cut the answer in half.
+An agent is a program built around the model that can also do things. It reads a document, calls a tool that queries your database, waits for an external API, and only then writes the final answer. That can easily take a minute. The first thing everyone tries is running the agent inside the controller and writing the tokens into the HTTP response. It works for short answers. For long ones, the HTTP default timeout is a hard limit, or the idle timeout of your load balancer can cut the answer in half.
 
-So the agent moves inside background worker. This fixes the timeouts and creates a new problem. The worker has no browser attached. It produces tokens, and nobody is listening. You need a server in the middle, something the worker can send events to and the browser can stay connected to. The real question is: **"which kind of server?"**
+So the agent moves inside a background worker. This fixes the timeouts and creates a new problem. The worker has no browser attached. It produces tokens, and nobody is listening. You need a server in the middle, something the worker can send events to and the browser can stay connected to. The real question is: **"which kind of server?"**
 
 ## Broadcasting servers were built for different traffic
 
@@ -261,7 +262,7 @@ TLS_KEY_FILE=/etc/letsencrypt/live/stream.example.com/privkey.pem \
 HTTP2=1 PORT=443 ./iq-stream
 ```
 
-`HTTP2=1` lets a browser follow all its streams over one connection (see [HTTP/2](#http2)). To get the certificate from Let's Encrypt, `certbot certonly --standalone -d stream.example.com` answers its challenge on port 80, which the server leaves free.
+`HTTP2=1` lets a browser follow all its streams over one connection (see [HTTP/2](https://github.com/iq-stream/iq-stream#http2)). To get the certificate from Let's Encrypt, `certbot certonly --standalone -d stream.example.com` answers its challenge on port 80, which the server leaves free.
 
 Your ACME client renews the files; the server needs no restart. It compares them with what it loaded every minute, and at once on `SIGHUP`, so a renewal hook can run `kill -HUP <pid>`. New connections get the new certificate and open ones keep theirs. A pair it cannot use, such as a new key next to the old certificate halfway through a renewal, is logged as `certificate_reload_failed` and the current certificate stays. Binding port 443 as a non-root user needs `setcap 'cap_net_bind_service=+ep' iq-stream`.
 

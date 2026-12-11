@@ -2,6 +2,7 @@
 title: 'IQ-Stream 1.1: Compressing AI Agent Streams to Cut Your Egress Bill'
 description: 'IQ-Stream 1.1 compresses every event stream with gzip: AG-UI token events leave the server at about 15% of their size, with about one kilobyte of memory per browser and no change to your code.'
 date: 2026-12-10
+author: 'Valerio Barbera'
 cover: ./cover.png
 coverAlt: 'Only what’s new leaves the server. A 4,000-token answer: 431 KB as plain text, 70 KB with gzip.'
 ---

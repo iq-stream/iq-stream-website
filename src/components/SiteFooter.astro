@@ -1,4 +1,5 @@
 ---
+import FollowUs from './FollowUs.astro';
 import Logo from './Logo.astro';
 import GitHubMark from '../assets/github.svg';
 import { CONTACT, GITHUB, NAV, PAGES, SITE_NAME } from '../consts/site';
@@ -15,6 +16,7 @@ import { ARCHITECTURES, FRAMEWORK_LINKS } from '../consts/product';
           <GitHubMark class="footer__github-mark" aria-hidden="true" />
           {GITHUB.label} ↗
         </a>
+        <FollowUs class="footer__follow" />
       </div>
       <nav aria-label="Website">
         <h2 class="label">Website</h2>
@@ -115,6 +117,10 @@ import { ARCHITECTURES, FRAMEWORK_LINKS } from '../consts/product';
   .footer__github-mark {
     width: 1.125em;
     height: 1.125em;
+  }
+
+  .footer__follow {
+    margin-top: var(--s-5);
   }
 
   .footer__bottom {

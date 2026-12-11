@@ -19,6 +19,8 @@ const blog = defineCollection({
       description: z.string(),
       /** The publication date, YYYY-MM-DD. Articles are listed by it, the most recent first. */
       date: z.coerce.date(),
+      /** Who wrote the article: shown under its title, and named in its structured data. */
+      author: z.string(),
       /** A path relative to index.md, such as ./cover.png. 2:1 fits the article page and the social card. */
       cover: image(),
       /** What the cover shows, for screen readers and social cards. */

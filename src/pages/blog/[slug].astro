@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { render } from 'astro:content';
+import FollowUs from '../../components/FollowUs.astro';
 import HeroPattern from '../../components/HeroPattern.astro';
 import CloudCard from '../../components/blog/CloudCard.astro';
 import Prose from '../../components/blog/Prose.astro';
@@ -20,7 +21,7 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const { title, description, date, cover, coverAlt } = post.data;
+const { title, description, date, author, cover, coverAlt } = post.data;
 const { Content } = await render(post);
 
 // The cover file itself is the social card: 2:1, as the large cards of X and LinkedIn show it.
@@ -33,7 +34,7 @@ const image = {
 };
 ---
 
-<BaseLayout title={title} description={description} image={image} article={{ published: date }}>
+<BaseLayout title={title} description={description} image={image} article={{ published: date, author }}>
   <article class="post">
     <header class="head" data-tone="ink">
       <HeroPattern />
@@ -46,6 +47,7 @@ const image = {
           <span>{readingMinutes(post)} min read</span>
         </p>
         <h1 class="head__title">{title}</h1>
+        <p class="head__author">By <span class="head__author-name">{author}</span></p>
       </div>
     </header>
 
@@ -61,9 +63,12 @@ const image = {
       />
 
       <div class="layout">
-        <Prose>
-          <Content />
-        </Prose>
+        <div class="layout__main">
+          <Prose>
+            <Content />
+          </Prose>
+          <FollowUs class="layout__follow" />
+        </div>
         <div>
           <CloudCard class="layout__card" />
         </div>
@@ -115,6 +120,17 @@ const image = {
     font-size: var(--t-h2);
   }
 
+  .head__author {
+    margin-top: var(--s-5);
+    font-size: var(--t-body-sm);
+    color: var(--fg2);
+  }
+
+  .head__author-name {
+    font-weight: var(--weight-medium);
+    color: var(--fg1);
+  }
+
   .cover {
     position: relative;
     display: block;
@@ -138,6 +154,18 @@ const image = {
       gap: var(--s-8);
       padding-block: var(--s-9);
     }
+  }
+
+  .layout__main {
+    min-width: 0;
+  }
+
+  // Closes the article, on a rule as wide as its text.
+  .layout__follow {
+    max-width: var(--measure-text);
+    margin-top: var(--s-8);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--rule);
   }
 
   // Stays in view, under the sticky header, while the article scrolls.

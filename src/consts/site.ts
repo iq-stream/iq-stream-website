@@ -44,6 +44,12 @@ export const GITHUB = {
   href: 'https://github.com/iq-stream/iq-stream',
 };
 
+/** The product's social profiles: linked from the footer and from the end of every article. */
+export const SOCIAL = {
+  linkedin: { label: 'LinkedIn', href: 'https://www.linkedin.com/company/iqstreamdev' },
+  x: { label: 'X', handle: '@iqstreamdev', href: 'https://x.com/iqstreamdev' },
+};
+
 export const PAGES = {
   home: '/',
   performance: '/performance/',
