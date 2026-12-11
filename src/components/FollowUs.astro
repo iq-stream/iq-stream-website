@@ -1,0 +1,77 @@
+---
+// The product's social profiles, as icon links: in the footer and at the end of every article.
+import LinkedInMark from '../assets/linkedin.svg';
+import XMark from '../assets/x.svg';
+import { SITE_NAME, SOCIAL } from '../consts/site';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+
+const profiles = [
+  { ...SOCIAL.linkedin, Mark: LinkedInMark },
+  { ...SOCIAL.x, Mark: XMark },
+];
+---
+
+<div class:list={['follow', className]}>
+  <span class="label">Follow us on:</span>
+  <ul class="follow__links">
+    {
+      profiles.map(({ label, href, Mark }) => (
+        <li>
+          <a
+            class="follow__link"
+            href={href}
+            target="_blank"
+            rel="noopener"
+            aria-label={`${SITE_NAME} on ${label}`}
+            title={label}
+          >
+            <Mark class="follow__mark" aria-hidden="true" />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style lang="scss">
+  .follow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  .follow__links {
+    display: flex;
+    gap: var(--s-2);
+  }
+
+  // Square tiles on the site's rule, lit in the accent on hover.
+  .follow__link {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-md);
+    color: var(--fg2);
+    transition:
+      color var(--dur-2) var(--ease-quiet),
+      border-color var(--dur-2) var(--ease-quiet);
+
+    &:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+  }
+
+  .follow__mark {
+    width: 16px;
+    height: 16px;
+  }
+</style>
