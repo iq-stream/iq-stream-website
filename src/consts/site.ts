@@ -44,6 +44,19 @@ export const GITHUB = {
   href: 'https://github.com/iq-stream/iq-stream',
 };
 
+/**
+ * The blog's email list: a Brevo form on Inspector SRL's account, with double opt-in. Brevo first emails a link to
+ * confirm the address ("Yes, I'm in"), and adds the reader to the list only once it is clicked. These values come
+ * from the form's embed code in Brevo: copy them again from there if the form is recreated.
+ */
+export const NEWSLETTER = {
+  /** Where the form posts its fields: the form's own URL on Brevo. */
+  action:
+    'https://4ae37787.sibforms.com/serve/MUIFAOmU9TNpHETXVRwzPicQG6JkC4cr9OZtFTtkvx_6P3O4OE2v3hfBH-Zj2BbTXooWVXxiZUCli2mjDiEPaN4bZVSIUpaM216MaXk6315p-_Uo4GTgDkYs7DgU3RCY1uokEai5ngsIWveWwd0glw7MZwIVliIeQHEsPqZJNcheBFcVvmPq_H6IvWIjSEAKooBXATN_rKZ-KG_Q',
+  /** The language the form was set up in on Brevo, sent with every signup. */
+  locale: 'it',
+};
+
 /** The product's social profiles: linked from the footer and from the end of every article. */
 export const SOCIAL = {
   linkedin: { label: 'LinkedIn', href: 'https://www.linkedin.com/company/iqstreamdev' },

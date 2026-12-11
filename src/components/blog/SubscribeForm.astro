@@ -1,0 +1,388 @@
+---
+// Signs a reader up for new blog articles by email, on the Brevo list in NEWSLETTER: beside every article and at
+// its end. The fields keep the names and hidden values of Brevo's embed code, and the script below posts them as
+// Brevo's own script does (sibforms.com/forms/end-form/build/main.js). That script cannot run here: it finds its
+// form by fixed ids (#sib-form, #success-message…), so it handles one form a page, and an article has two.
+import { NEWSLETTER, SITE_NAME } from '../../consts/site';
+
+interface Props {
+  /** Unique on the page: the box's own id, and the start of its fields' ids. */
+  id: string;
+  class?: string;
+}
+
+const { id, class: className } = Astro.props;
+
+const ids = {
+  title: `${id}-title`,
+  name: `${id}-first-name`,
+  email: `${id}-email`,
+  optIn: `${id}-opt-in`,
+};
+---
+
+<aside id={id} class:list={['subscribe', className]} data-tone="soft" aria-labelledby={ids.title}>
+  <p class="eyebrow">The blog by email</p>
+  <p class="subscribe__title" id={ids.title}>New articles, <em>in your inbox</em>.</p>
+  <p class="subscribe__text">Every new article from the {SITE_NAME} blog, sent to you as it comes out.</p>
+
+  <!-- Shown in place of the form once Brevo takes the signup. -->
+  <p class="subscribe__message subscribe__message--success" role="status" tabindex="-1" data-success></p>
+
+  <form class="subscribe__form" method="post" action={NEWSLETTER.action} novalidate data-subscribe>
+    <div class="subscribe__fields">
+      <div class="subscribe__entry">
+        <label class="label" for={ids.name}>First name</label>
+        <input
+          class="subscribe__input"
+          id={ids.name}
+          type="text"
+          name="FIRST_NAME"
+          maxlength="200"
+          autocomplete="given-name"
+          required
+          aria-describedby={`${ids.name}-error`}
+        />
+        <p class="subscribe__error" id={`${ids.name}-error`}></p>
+      </div>
+
+      <div class="subscribe__entry">
+        <label class="label" for={ids.email}>Email</label>
+        <input
+          class="subscribe__input"
+          id={ids.email}
+          type="email"
+          name="EMAIL"
+          autocomplete="email"
+          required
+          aria-describedby={`${ids.email}-error`}
+        />
+        <p class="subscribe__error" id={`${ids.email}-error`}></p>
+      </div>
+    </div>
+
+    <div class="subscribe__entry">
+      <label class="subscribe__consent">
+        <input id={ids.optIn} type="checkbox" name="OPT_IN" value="1" required aria-describedby={`${ids.optIn}-error`} />
+        <span>I agree to receive new articles from the {SITE_NAME} blog by email.</span>
+      </label>
+      <p class="subscribe__error" id={`${ids.optIn}-error`}></p>
+    </div>
+
+    <!-- Brevo's bot trap: people never see it, so it stays empty. -->
+    <input class="subscribe__trap" type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <input type="hidden" name="locale" value={NEWSLETTER.locale} />
+
+    <p class="subscribe__message subscribe__message--error" role="alert" data-failure></p>
+
+    <button class="subscribe__submit" type="submit">Subscribe</button>
+  </form>
+</aside>
+
+<script>
+  // Every subscribe form on the page. Checks the fields as Brevo's script does, then posts them to Brevo with
+  // isAjax=1, which answers in JSON: { success, message, errors: { FIELD: message }, redirect }.
+
+  interface BrevoAnswer {
+    success?: boolean;
+    message?: string;
+    errors?: Record<string, string>;
+    redirect?: string;
+  }
+
+  // Brevo's texts for this form, from its embed code.
+  const MESSAGES = {
+    required: 'Required',
+    invalid: 'Invalid value. Check the input text and try again.',
+    error: 'Your registration can’t be processed. Try again.',
+    success: 'You have been registered successfully. You will receive the next contents in your email.',
+  };
+
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const errorOf = (input: HTMLInputElement) =>
+    input.closest('.subscribe__entry')!.querySelector<HTMLElement>('.subscribe__error')!;
+
+  function showError(input: HTMLInputElement, message: string) {
+    errorOf(input).textContent = message;
+    input.setAttribute('aria-invalid', 'true');
+  }
+
+  function clearError(input: HTMLInputElement) {
+    errorOf(input).textContent = '';
+    input.removeAttribute('aria-invalid');
+  }
+
+  function setUp(form: HTMLFormElement) {
+    const box = form.closest('.subscribe')!;
+    const success = box.querySelector<HTMLElement>('[data-success]')!;
+    const failure = form.querySelector<HTMLElement>('[data-failure]')!;
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const submitLabel = submit.textContent;
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+
+    let sending = false;
+
+    form.addEventListener('input', (event) => {
+      if (event.target instanceof HTMLInputElement) clearError(event.target);
+    });
+
+    // The fields that fail, each shown with its message: none when the form can go.
+    function check() {
+      const failing: HTMLInputElement[] = [];
+      const fail = (input: HTMLInputElement, message: string) => {
+        showError(input, message);
+        failing.push(input);
+      };
+
+      const name = field('FIRST_NAME');
+      const email = field('EMAIL');
+      const optIn = field('OPT_IN');
+      [name, email, optIn].forEach(clearError);
+      email.value = email.value.trim();
+
+      if (!name.value.trim()) fail(name, MESSAGES.required);
+      if (!email.value) fail(email, MESSAGES.required);
+      else if (!EMAIL.test(email.value)) fail(email, MESSAGES.invalid);
+      if (!optIn.checked) fail(optIn, MESSAGES.required);
+
+      return failing;
+    }
+
+    function setSending(value: boolean) {
+      sending = value;
+      submit.disabled = value;
+      submit.textContent = value ? 'Subscribing…' : submitLabel;
+      form.setAttribute('aria-busy', String(value));
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (sending) return;
+      failure.textContent = '';
+
+      const failing = check();
+      if (failing.length) {
+        failing[0].focus();
+        return;
+      }
+
+      setSending(true);
+      let answer: BrevoAnswer = {};
+      try {
+        const response = await fetch(`${form.getAttribute('action')}?isAjax=1`, {
+          method: 'POST',
+          body: new FormData(form),
+        });
+        answer = await response.json();
+      } catch {
+        // No answer, or not JSON: the reader sees the form's own error.
+      }
+      setSending(false);
+
+      if (answer.success) {
+        if (answer.redirect && /^https?:\/\//.test(answer.redirect)) {
+          window.location.assign(answer.redirect);
+          return;
+        }
+        form.reset();
+        form.hidden = true;
+        success.textContent = answer.message || MESSAGES.success;
+        success.focus();
+        return;
+      }
+
+      failure.textContent = answer.message || MESSAGES.error;
+      for (const [name, message] of Object.entries(answer.errors ?? {})) {
+        const input = form.elements.namedItem(name);
+        if (input instanceof HTMLInputElement) showError(input, message);
+      }
+    });
+  }
+
+  document.querySelectorAll<HTMLFormElement>('form[data-subscribe]').forEach(setUp);
+</script>
+
+<style lang="scss">
+  .subscribe {
+    // Brevo's red and green, darkened to read on the soft paper.
+    --danger: #b42318;
+    --danger-bg: #fdeceb;
+    --ok: #0e6b3b;
+    --ok-bg: #e7f5ec;
+
+    container: subscribe / inline-size;
+    padding: var(--s-5);
+    border-radius: var(--r-md);
+
+    [hidden] {
+      display: none;
+    }
+  }
+
+  .subscribe__title {
+    margin-top: var(--s-4);
+    font-family: var(--font-display);
+    font-size: var(--t-h4);
+    line-height: var(--lh-heading);
+    letter-spacing: var(--tracking-heading);
+    color: var(--fg1);
+    text-wrap: balance;
+
+    em {
+      font-weight: var(--weight-semibold);
+    }
+  }
+
+  .subscribe__text {
+    margin-top: var(--s-3);
+    font-size: var(--t-small);
+  }
+
+  .subscribe__form {
+    display: grid;
+    gap: var(--s-4);
+    margin-top: var(--s-5);
+  }
+
+  // One column in the sidebar, two side by side under the article.
+  .subscribe__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: var(--s-4);
+  }
+
+  // 16px and up: iOS zooms the page into a field set any smaller.
+  .subscribe__input {
+    display: block;
+    width: 100%;
+    margin-top: var(--s-2);
+    padding: 10px var(--s-3);
+    border: 1px solid var(--stone);
+    border-radius: var(--r-md);
+    background: var(--paper);
+    font: inherit;
+    font-size: var(--t-body);
+    line-height: var(--lh-snug);
+    color: var(--ink);
+
+    &:focus-visible {
+      border-color: var(--ink);
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--danger);
+    }
+  }
+
+  .subscribe__consent {
+    display: flex;
+    gap: var(--s-3);
+    font-size: var(--t-small);
+    line-height: var(--lh-snug);
+    color: var(--fg2);
+    cursor: pointer;
+
+    input {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      margin: 1px 0 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .subscribe__error {
+    margin-top: var(--s-2);
+    font-size: var(--t-caption);
+    line-height: var(--lh-snug);
+    color: var(--danger);
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  // Off screen rather than display: none, as Brevo hides it.
+  .subscribe__trap {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  // As wide as the form, not the measure every paragraph gets.
+  .subscribe__message {
+    max-width: none;
+    padding: var(--s-3) var(--s-4);
+    border-left: 3px solid;
+    font-size: var(--t-small);
+    line-height: var(--lh-snug);
+    color: var(--fg1);
+
+    &:empty {
+      display: none;
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  .subscribe__message--success {
+    margin-top: var(--s-5);
+    border-color: var(--ok);
+    background: var(--ok-bg);
+  }
+
+  .subscribe__message--error {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+  }
+
+  // The site's primary button, as a real submit button: full width in the sidebar, its own width under the article.
+  .subscribe__submit {
+    width: 100%;
+    // The flow rule spaces whatever follows a paragraph, here the error above, even while it is hidden.
+    margin-top: 0;
+    padding: var(--s-3) var(--s-5);
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--accent);
+    font: inherit;
+    font-size: var(--t-body-sm);
+    font-weight: var(--weight-medium);
+    line-height: var(--lh-snug);
+    color: var(--on-accent);
+    cursor: pointer;
+    transition: background-color var(--dur-2) var(--ease-quiet);
+
+    &:hover {
+      background: var(--accent-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.7;
+      cursor: progress;
+    }
+
+    @container subscribe (min-width: 440px) {
+      justify-self: start;
+      width: auto;
+    }
+  }
+</style>

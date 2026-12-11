@@ -5,6 +5,7 @@ import FollowUs from '../../components/FollowUs.astro';
 import HeroPattern from '../../components/HeroPattern.astro';
 import CloudCard from '../../components/blog/CloudCard.astro';
 import Prose from '../../components/blog/Prose.astro';
+import SubscribeForm from '../../components/blog/SubscribeForm.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { PAGES } from '../../consts/site';
 import { getPosts, readingMinutes, type Post } from '../../utils/blog';
@@ -68,8 +69,10 @@ const image = {
             <Content />
           </Prose>
           <FollowUs class="layout__follow" />
+          <SubscribeForm id="subscribe" class="layout__subscribe" />
         </div>
         <div>
+          <SubscribeForm id="subscribe-side" class="layout__side-subscribe" />
           <CloudCard class="layout__card" />
         </div>
       </div>
@@ -142,7 +145,7 @@ const image = {
     box-shadow: var(--shadow-lift);
   }
 
-  // Phones and tablets: the article, then the card. From lg up: the card in a column on the right.
+  // Phones and tablets: the article, then the card. From lg up: the signup form and the card in a column on the right.
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -166,6 +169,23 @@ const image = {
     margin-top: var(--s-8);
     padding-top: var(--s-5);
     border-top: 1px solid var(--rule);
+  }
+
+  // Closes the article after the social links, as wide as its text.
+  .layout__subscribe {
+    max-width: var(--measure-text);
+    margin-top: var(--s-6);
+  }
+
+  // Only beside the article: on one column it would follow the form that closes the article. Above the card, which
+  // stays sticky, so the form scrolls away first.
+  .layout__side-subscribe {
+    display: none;
+
+    @include up(lg) {
+      display: block;
+      margin-bottom: var(--s-6);
+    }
   }
 
   // Stays in view, under the sticky header, while the article scrolls.
