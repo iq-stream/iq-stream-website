@@ -32,7 +32,7 @@ import {
 } from '../consts/benchmark';
 import { BUSINESS } from '../consts/pricing';
 import GitHubMark from '../assets/github.svg';
-import { ARTICLE, GET_STARTED, GITHUB, PAGES, SITE_NAME } from '../consts/site';
+import { GET_STARTED, GITHUB, PAGES, SITE_NAME } from '../consts/site';
 import { formatNumber } from '../utils/format';
 import { getPosts } from '../utils/blog';
 import {RUNS_ON_ONE_VCPU} from "../consts/providers.ts";
@@ -149,7 +149,6 @@ const contract = [
     </Fragment>
     <Block>
       <TrafficShapes />
-      <Button href={ARTICLE.href}>{ARTICLE.label} →</Button>
     </Block>
   </Section>
 
