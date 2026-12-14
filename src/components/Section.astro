@@ -13,7 +13,9 @@ interface Props {
 const { id, tone = 'paper', eyebrow, lead, align = 'start', class: className } = Astro.props;
 const hasTitle = Astro.slots.has('title');
 const hasAside = Astro.slots.has('aside');
-const hasHead = Boolean(eyebrow || hasTitle || lead);
+// A link or small note under the title, beside the lede.
+const hasAfterTitle = Astro.slots.has('after-title');
+const hasHead = Boolean(eyebrow || hasTitle || lead || hasAfterTitle);
 ---
 
 <section id={id} class:list={['section', className]} data-tone={tone}>
@@ -29,6 +31,11 @@ const hasHead = Boolean(eyebrow || hasTitle || lead);
               </h2>
             )}
             {lead && <p class="lede">{lead}</p>}
+            {hasAfterTitle && (
+              <p class="section__after-title">
+                <slot name="after-title" />
+              </p>
+            )}
           </div>
           {hasAside && (
             <div>
@@ -73,6 +80,11 @@ const hasHead = Boolean(eyebrow || hasTitle || lead);
     @include up(lg) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
+
+  .section__after-title {
+    font-size: var(--t-body-sm);
+    font-weight: var(--weight-medium);
   }
 
   .section__head--center {

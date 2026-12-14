@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
+import { externalLinks } from './src/markdown/external-links.ts';
 import { highlightJs } from './src/markdown/highlight.ts';
 
 export default defineConfig({
@@ -15,7 +16,7 @@ export default defineConfig({
   markdown: {
     // Code blocks in Markdown are coloured by highlight.js (src/markdown/highlight.ts), not Astro's Shiki.
     syntaxHighlight: false,
-    processor: satteri({ hastPlugins: [highlightJs] }),
+    processor: satteri({ hastPlugins: [highlightJs, externalLinks] }),
   },
   vite: {
     css: {
