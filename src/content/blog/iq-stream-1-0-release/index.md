@@ -40,6 +40,8 @@ Think of an app that shows live football scores. When a team scores, your backen
 
 Push the right column through a tool designed for the left one, and its assumptions turn against you. Hosted services count messages, and a single answer of a few thousand tokens becomes thousands of messages, counted twice: once when your worker publishes them, and once when they're delivered. Self-hosted servers turn the same problem into CPU, because they spend a lot of work on every single event. That's irrelevant for occasional notifications, and it becomes the bottleneck at dozens of events per second for every user. Their limits also show up in the middle of a run: Pusher caps each event at 10 KB, so the first time a tool returns the content of a file, the event is rejected and the chat freezes halfway through a sentence.
 
+![Broadcast servers are designed to fan-out a few events to a lot of subscribers.](./broadcasting.png)
+
 ## The part YOUR USERS notice first: Reconnection
 
 Picture a user with two chats open. In the first one, the agent is writing a long report. The user switches to the second chat, and the browser closes the connection that was receiving the first answer. A minute later they come back. The agent is still working in its background job, but the page has no way to show what it wrote in the meantime. The same happens without any navigation: a laptop waking up, someone continuing the agent session on a phone.
@@ -61,6 +63,8 @@ Hosting the broadcasting server yourself removes the message count, but the cost
 IQ-Stream starts from a different idea: the stream. A stream is one answer, with a beginning and an end. Your backend creates it when the user sends a message, the worker writes events into it while the agent runs, and closes it when the answer is complete or has failed. The server keeps the events of a running stream in memory, numbered in order, and lets them go once the stream is over. There are no topics that live forever, no retention period, and no disk. Your database stays the record of the final conversation answers, as it already is.
 
 Since the server knows where a stream starts, and keeps all of it while it runs, replay comes naturally. The browser connects with `EventSource`, the object every browser already has for Server-Sent Events. When the connection drops, `EventSource` reconnects by itself and sends the ID of the last event it received in the `Last-Event-ID` header. IQ-Stream sends everything after that point, then continues live. A browser that connects late receives the stream from its first event, and one that arrives after the end is told immediately, so it can load the final answer from your backend instead of waiting for nothing.
+
+![IQ-Stream is designed to serve a dense stream of events to a single subscriber.](./streaming.png)
 
 ## What's in the repository
 
