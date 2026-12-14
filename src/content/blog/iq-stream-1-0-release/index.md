@@ -23,6 +23,8 @@ An agent is a program built around the model that can also do things. It reads a
 
 So the agent moves inside a background worker. This fixes the timeouts and creates a new problem. The worker has no browser attached. It produces tokens, and nobody is listening. You need a server in the middle, something the worker can send events to and the browser can stay connected to. The real question is: **"which kind of server?"**
 
+![Where IQ-Stream sits: the browser reads the stream over SSE and HTTPS, while your backend publishes each token to it over HTTP inside your infrastructure.](./architecture.png)
+
 ## Broadcasting servers were built for different traffic
 
 Most of us pick the one we already use for notifications: Pusher, Laravel Reverb, Soketi, or Mercure. They're good tools, and in development they work fine. The trouble is that they were designed for a different shape of traffic.
