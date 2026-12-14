@@ -81,7 +81,7 @@ IQ-Stream turns it around. Each worker thread of the server, one per CPU, has a 
 
 Two more details make it work for streaming. Every write is flushed whole, so the browser can unpack a token the moment it arrives, instead of waiting for the compressor to fill a buffer. And all the writes of a connection, put end to end, form one ordinary gzip stream, the same thing a browser receives when it downloads a compressed web page, so there's nothing special to decode on the other side. The compression also happens outside the lock that protects the stream, so a worker publishing tokens never waits for a browser's events to be compressed.
 
-The result: 10,000 connected browsers cost IQ-Stream about 10 MB of memory for compression, where Mercure would need about 10 GB. If you're curious about the code, it's all in [`src/stream/gzip.rs`](https://github.com/iq-stream/iq-stream/blob/main/src/stream/gzip.rs), and [`docs/architecture.md`](https://github.com/iq-stream/iq-stream/blob/main/docs/architecture.md) explains the design.
+The result: 10,000 connected browsers cost IQ-Stream about 10 MB of memory for compression, where Mercure would need about 10 GB. If you're curious about the code, it's all in [`src/stream/gzip.rs`](https://github.com/iq-stream/iq-stream/blob/1.x/src/stream/gzip.rs), and [`docs/architecture.md`](https://github.com/iq-stream/iq-stream/blob/1.x/docs/architecture.md) explains the design.
 
 ## What changes in your code: nothing
 
