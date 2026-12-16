@@ -283,6 +283,15 @@ export const CAPACITY: Capacity[] = (['iq', ...BROADCASTERS] as const).map((key)
   return { key, runs: twoFigures(peak.eventsPerSecond / EVENTS_PER_RUN), peak };
 });
 
+/**
+ * IQ-Stream gzips every stream out of the box, and a stream of AG-UI events leaves the server at about this share of
+ * its size, in percent, as measured for IQ-Stream 1.1. None of the broadcasting servers compresses by default.
+ */
+export const GZIP_SHARE_PCT = 15;
+
+/** The egress that saves, in percent: 85. */
+export const GZIP_SAVING_PCT = 100 - GZIP_SHARE_PCT;
+
 /** Times less CPU per event than broadcasting servers, against the most IQ-Stream spent on one. */
 export const CPU_ADVANTAGE = {
   min: multiple(Math.min(...BROADCASTERS.map((key) => summaryOf(key).cpuPerEventUs.min)) / IQ.cpuPerEventUs.max),

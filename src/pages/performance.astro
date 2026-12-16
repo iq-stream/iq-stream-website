@@ -1,4 +1,5 @@
 ---
+import BarChart, { type Bar } from '../components/BarChart.astro';
 import Block from '../components/Block.astro';
 import Button from '../components/Button.astro';
 import FeatureColumns from '../components/FeatureColumns.astro';
@@ -9,13 +10,15 @@ import Section from '../components/Section.astro';
 import Stat from '../components/Stat.astro';
 import ThroughputMultiples from '../components/ThroughputMultiples.astro';
 import AgentRun from '../components/performance/AgentRun.astro';
-import CapacityChart from '../components/performance/CapacityChart.astro';
 import CapacityTable from '../components/performance/CapacityTable.astro';
 import CtaBand from '../components/CtaBand.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
+  CAPACITY,
   COMPETITORS,
   FASTEST,
+  GZIP_SAVING_PCT,
+  GZIP_SHARE_PCT,
   IQ,
   LEVELS,
   LOST_ON_RECONNECT,
@@ -23,9 +26,9 @@ import {
   MERCURE,
   MERCURE_HISTORY,
   MERCURE_HISTORY_LEVEL,
-  REVERB,
   REVERB_SHORT,
   RUN,
+  SERVERS,
   SETUP,
   SOKETI,
   STOP,
@@ -34,7 +37,7 @@ import {
   type ServerKey,
 } from '../consts/benchmark';
 import { ARTICLE, GET_STARTED, PAGES, SITE_NAME } from '../consts/site';
-import { formatNumber, listAnd, listOr } from '../utils/format';
+import { formatGigabytes, formatNumber, listAnd, listOr } from '../utils/format';
 
 const runs = formatNumber(IQ.runs);
 const peak = formatNumber(IQ.peakEventsPerSecond);
@@ -45,13 +48,22 @@ const levels = listAnd(LEVELS.map((level) => formatNumber(level.runs)));
 const fastestBehind = FASTEST.behind!;
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} seconds`;
 const mib = (value: number) => `${formatNumber(value)} MiB`;
-const { versions } = SETUP;
-const tested = listAnd([
-  `${SITE_NAME} ${versions.iq}`,
-  `${MERCURE} ${versions.mercure}`,
-  `${REVERB} ${versions.reverb}`,
-  `${SOKETI} ${versions.soketi}`,
-]);
+const broadcasters = listAnd([SOKETI, MERCURE, REVERB_SHORT]);
+
+// On one vCPU in full use, with the measurement behind each bar.
+const capacityBars: Bar[] = CAPACITY.map(({ key, runs, peak }) => ({
+  label: SERVERS[key],
+  value: runs,
+  accent: key === 'iq',
+  tip: [`${formatNumber(peak.eventsPerSecond)} events/s`, `at ${peak.cpuPct}% CPU`],
+}));
+
+// The same AG-UI events, sent as is and gzipped.
+const EGRESS_GB = 1_000;
+const egressBars: Bar[] = [
+  { label: 'Broadcasting servers', value: EGRESS_GB },
+  { label: SITE_NAME, value: (EGRESS_GB * GZIP_SHARE_PCT) / 100, accent: true },
+];
 
 const symptoms = [
   {
@@ -86,7 +98,7 @@ const symptoms = [
     lead="Broadcasting servers were built to send a small update to thousands of people. An AI agent sends a nonstop stream of tokens to one person, for minutes. Put that traffic through them and answers freeze, land in bursts, and come back with holes after a dropped connection."
     actions={[
       { ...GET_STARTED, variant: 'primary' },
-      { label: 'How we measured →', href: '#benchmark' },
+      { label: 'How we measured →', href: '#one-cpu' },
     ]}
     metrics={[
       { value: runs, label: 'Concurrent agent streams, on one CPU' },
@@ -116,10 +128,12 @@ const symptoms = [
       </p>
     </Fragment>
     <AgentRun />
-    <CapacityChart
+    <BarChart
       title="What each server holds"
       caption={`${SETUP.cloud} ${SETUP.processor} · one vCPU, every server over plain HTTP`}
-      note={`Each bar is a server with its one vCPU in full use: the most events per second it delivered, counted in agent runs of ${RUN.events} events in about ${RUN.seconds} seconds. Offered more, ${listAnd([SOKETI, MERCURE, REVERB_SHORT])} fell behind. ${SITE_NAME} used ${IQ.held.cpuPct}% of its vCPU at ${runs} runs, the heaviest level the benchmark ran, with a p99 latency of ${IQ.held.p99Ms} ms.`}
+      axis="Concurrent agent streams"
+      bars={capacityBars}
+      note={`Each bar is a server with its one vCPU in full use: the most events per second it delivered, counted in agent runs of ${RUN.events} events in about ${RUN.seconds} seconds. Offered more, ${broadcasters} fell behind. ${SITE_NAME} used ${IQ.held.cpuPct}% of its vCPU at ${runs} runs, the heaviest level the benchmark ran, with a p99 latency of ${IQ.held.p99Ms} ms.`}
     />
     <ThroughputMultiples eyebrow={`On the same vCPU, ${SITE_NAME} moved`} />
   </Section>
@@ -226,35 +240,27 @@ const symptoms = [
     </Block>
   </Section>
 
-  <Section id="benchmark" eyebrow="Benchmark">
-    <Fragment slot="title">How we <em>measured</em>.</Fragment>
+  <Section id="egress" eyebrow="Egress">
+    <Fragment slot="title">Up to <em>{GZIP_SAVING_PCT}% less</em> egress on your bill.</Fragment>
     <Fragment slot="aside">
       <p>
-        The figures on this page come from {SITE_NAME}’s reproducible benchmark suite. It streams
-        simulated {RUN.protocol} agent runs through each server and measures the events delivered, the CPU and memory used, the
-        latency each event saw from the moment the model produced it, and the events browsers missed when their
-        connection dropped.
+        Every token your agents stream has to reach a browser, and browsers live on the internet, so every byte is egress.
+        Your cloud provider bills it, or a managed service passes it on in its price: no architecture can avoid it.
       </p>
       <p>
-        It ran on {SETUP.cloud} ({SETUP.region}) on {SETUP.measured}, each server alone on the same {SETUP.processor} VM,
-        of the type {SITE_NAME}’s cloud runs on: a <code>{SETUP.server.instance}</code> with one vCPU
-        and {SETUP.server.memoryGib} GiB, with a memory limit of {mib(SETUP.server.memoryLimitMib)} for every server.
-        The load generator ran on a <code>{SETUP.loadGenerator.instance}</code> in the same zone, and never used more
-        than {SETUP.loadGenerator.maxCpuPct}% of its CPU.
-      </p>
-      <p>
-        Every server answered plain HTTP/1.1 itself, to backends and browsers alike, with no TLS and no proxy or load
-        balancer in front: no server’s figures include the cost of TLS, which in production the server, or a proxy in
-        front of it, pays on top. {SITE_NAME} ran with its production {SETUP.flushIntervalMs} ms batching. Each
-        competitor ran in its fastest documented setup: {MERCURE} with its
-        in-memory transport, and again with Bolt, its default transport, which keeps history; {REVERB} with its
-        recommended event loop and production settings; {SOKETI} with its official
-        image. Every server checked that each browser was allowed to read the stream it asked for.
-      </p>
-      <p>
-        Each level ran once, for {SETUP.levelSeconds} seconds, from the lightest up, on {tested}.
+        <strong>{SITE_NAME} compresses every stream with gzip out of the box</strong>, and browsers unpack it on their own,
+        with no change to your code. A stream of {RUN.protocol} events leaves the server at about {GZIP_SHARE_PCT}% of its
+        size, where {broadcasters} send every byte as it is by default.
       </p>
     </Fragment>
+    <BarChart
+      title="Egress you pay for"
+      caption={`For ${formatGigabytes(EGRESS_GB)} of ${RUN.protocol} events streamed`}
+      axis="Egress billed"
+      bars={egressBars}
+      format={formatGigabytes}
+      note={`Both bars carry the same ${RUN.protocol} events: as ${broadcasters} send them by default, and gzipped by ${SITE_NAME}. The saving depends on what you stream: tokens published as bare text, with no envelope around them, have less to compress.`}
+    />
   </Section>
 
   <PageHero

@@ -1,72 +1,80 @@
 ---
-import { CAPACITY, SERVERS } from '../../consts/benchmark';
-import { formatNumber } from '../../utils/format';
+import { formatNumber } from '../utils/format';
 
-// One vCPU in full use: the concurrent agent runs each server streams, IQ-Stream in orange, the broadcasting servers in
-// grey. Every bar carries its name and number; hover or focus shows the measurement behind it.
+// A column chart over one value axis: the accented bar in orange, the others in grey. Every bar carries its name and
+// value; a bar with a tip shows it on hover or focus, beside its value.
+export interface Bar {
+  label: string;
+  value: number;
+  accent?: boolean;
+  /** Lines shown on hover or focus: the measurement behind the bar. */
+  tip?: string[];
+}
+
 interface Props {
   title: string;
-  caption: string;
+  caption?: string;
+  /** What the value axis counts, written over it. */
+  axis: string;
+  bars: Bar[];
+  /** Writes a value, on its bar and along the axis. */
+  format?: (value: number) => string;
   note?: string;
   class?: string;
 }
 
-const { title, caption, note, class: className } = Astro.props;
+const { title, caption, axis, bars, format = formatNumber, note, class: className } = Astro.props;
 
-const AXIS_TITLE = 'Concurrent agent streams';
-
-// The axis runs to the round step above the tallest bar, so its number has room above it.
-const most = Math.max(...CAPACITY.map(({ runs }) => runs));
-const step = 10 ** Math.floor(Math.log10(most));
-const top = Math.ceil(most / step) * step + (most % step === 0 ? step : 0);
+// The axis runs to the first round step at or above the tallest bar, in four steps or fewer: 1, 2, 2.5 or 5 times a
+// power of ten.
+const most = Math.max(...bars.map(({ value }) => value));
+const magnitude = 10 ** Math.floor(Math.log10(most / 4));
+const step = [1, 2, 2.5, 5, 10].map((factor) => factor * magnitude).find((candidate) => most / candidate <= 4)!;
+const top = Math.ceil(most / step) * step;
 const ticks = Array.from({ length: top / step + 1 }, (_, index) => index * step);
-
-const bars = CAPACITY.map(({ key, runs, peak }) => ({
-  key,
-  name: SERVERS[key],
-  runs: formatNumber(runs),
-  share: runs / top,
-  events: `${formatNumber(peak.eventsPerSecond)} events/s`,
-  cpu: `${peak.cpuPct}% CPU`,
-}));
 ---
 
-<figure class:list={['capacity', className]}>
-  <figcaption class="capacity__head">
+<figure class:list={['chart', className]}>
+  <figcaption class="chart__head">
     <h3>{title}</h3>
-    <p class="eyebrow">{caption}</p>
+    {caption && <p class="eyebrow">{caption}</p>}
   </figcaption>
 
-  <div class="capacity__chart">
-    <p class="capacity__axis-title" aria-hidden="true">{AXIS_TITLE}</p>
-    <div class="capacity__plot">
-      <ul class="capacity__ticks" aria-hidden="true">
+  <div class="chart__body">
+    <p class="chart__axis" aria-hidden="true">{axis}</p>
+    <div class="chart__plot">
+      <ul class="chart__ticks" aria-hidden="true">
         {
           ticks.map((tick) => (
             <li style={{ '--at': tick / top }}>
-              <span>{formatNumber(tick)}</span>
+              <span>{tick === 0 ? '0' : format(tick)}</span>
             </li>
           ))
         }
       </ul>
-      <ol class="capacity__bars">
+      <ol class="chart__bars">
         {
-          bars.map(({ key, name, runs, share, events, cpu }, index) => (
+          bars.map(({ label, value, accent = false, tip }, index) => (
             <li
-              class:list={['capacity__bar', { 'is-iq': key === 'iq', 'is-last': index === bars.length - 1 }]}
-              style={{ '--share': share }}
-              tabindex="0"
+              class:list={['chart__bar', { 'is-accent': accent, 'is-last': index === bars.length - 1 }]}
+              style={{ '--share': value / top }}
+              tabindex={tip ? '0' : undefined}
             >
-              <span class="capacity__name">{name}</span>
-              <span class="capacity__value">
-                {runs}
-                <span class="visually-hidden"> {AXIS_TITLE.toLowerCase()}</span>
+              <span class="chart__name">{label}</span>
+              <span class="chart__value">
+                {format(value)}
+                <span class="visually-hidden"> {axis.toLowerCase()}</span>
+                {
+                  tip && (
+                    <span class="chart__tip">
+                      {tip.map((line) => (
+                        <span>{line}</span>
+                      ))}
+                    </span>
+                  )
+                }
               </span>
-              <span class="capacity__tip">
-                <span>{events}</span>
-                <span>at {cpu}</span>
-              </span>
-              <span class="capacity__fill" />
+              <span class="chart__fill" />
             </li>
           ))
         }
@@ -74,14 +82,15 @@ const bars = CAPACITY.map(({ key, runs, peak }) => ({
     </div>
   </div>
 
-  {note && <p class="capacity__note">{note}</p>}
+  {note && <p class="chart__note">{note}</p>}
 </figure>
 
 <style lang="scss">
-  .capacity {
+  .chart {
     --plot-h: 280px;
     --axis-w: 52px;
-    --bar-w: clamp(32px, 9vw, 64px);
+    // Half its column, within these bounds.
+    --bar-max: 64px;
 
     @include up(md) {
       --plot-h: 360px;
@@ -89,11 +98,11 @@ const bars = CAPACITY.map(({ key, runs, peak }) => ({
     }
 
     @include up(lg) {
-      --bar-w: 120px;
+      --bar-max: 120px;
     }
   }
 
-  .capacity__head {
+  .chart__head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -107,11 +116,11 @@ const bars = CAPACITY.map(({ key, runs, peak }) => ({
     }
   }
 
-  .capacity__chart {
+  .chart__body {
     margin-top: var(--s-6);
   }
 
-  .capacity__axis-title {
+  .chart__axis {
     font-family: var(--font-mono);
     font-size: var(--t-micro);
     font-weight: var(--weight-medium);
@@ -121,15 +130,15 @@ const bars = CAPACITY.map(({ key, runs, peak }) => ({
   }
 
   // The scale: the bars and the gridlines share its height, the names sit under its baseline.
-  .capacity__plot {
+  .chart__plot {
     position: relative;
     height: var(--plot-h);
-    // Room for the number over the tallest bar, and for the names under the baseline.
-    margin-top: var(--s-5);
+    // Room for the value over a bar that reaches the top, and for the names under the baseline.
+    margin-top: var(--s-7);
     margin-bottom: var(--s-8);
   }
 
-  .capacity__ticks li {
+  .chart__ticks li {
     position: absolute;
     right: 0;
     bottom: calc(var(--at) * 100%);
@@ -154,7 +163,7 @@ const bars = CAPACITY.map(({ key, runs, peak }) => ({
     }
   }
 
-  .capacity__bars {
+  .chart__bars {
     position: absolute;
     inset: 0 0 0 var(--axis-w);
     display: grid;
@@ -162,7 +171,7 @@ const bars = CAPACITY.map(({ key, runs, peak }) => ({
     grid-auto-flow: column;
   }
 
-  .capacity__bar {
+  .chart__bar {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -172,20 +181,21 @@ const bars = CAPACITY.map(({ key, runs, peak }) => ({
     outline: none;
   }
 
-  .capacity__fill {
+  .chart__fill {
     flex-shrink: 0;
-    width: var(--bar-w);
+    width: clamp(32px, 50%, var(--bar-max));
     height: calc(var(--share) * 100%);
     border-radius: var(--r-md) var(--r-md) 0 0;
     background: var(--stone);
     transition: background var(--dur-2) var(--ease-quiet);
 
-    .is-iq & {
+    .is-accent & {
       background: var(--accent);
     }
   }
 
-  .capacity__value {
+  .chart__value {
+    position: relative;
     font-family: var(--font-display);
     font-size: var(--t-h4);
     line-height: var(--lh-display);
@@ -193,13 +203,13 @@ const bars = CAPACITY.map(({ key, runs, peak }) => ({
     white-space: nowrap;
     color: var(--fg2);
 
-    .is-iq & {
+    .is-accent & {
       font-weight: var(--weight-semibold);
       color: var(--fg1);
     }
   }
 
-  .capacity__name {
+  .chart__name {
     position: absolute;
     top: calc(100% + var(--s-3));
     right: calc(-1 * var(--s-1));
@@ -213,65 +223,67 @@ const bars = CAPACITY.map(({ key, runs, peak }) => ({
       font-size: var(--t-small);
     }
 
-    // Its own name never breaks at the hyphen.
-    .is-iq & {
+    // The accented name, IQ-Stream's, never breaks at its hyphen.
+    .is-accent & {
       font-weight: var(--weight-semibold);
       white-space: nowrap;
       color: var(--fg1);
     }
   }
 
-  // The measurement behind a bar, beside its top: right of it, or left of the last one.
-  .capacity__tip {
+  // The measurement behind a bar, beside its value: right of it, or left of the last one's.
+  .chart__tip {
     position: absolute;
     z-index: 1;
-    bottom: calc(var(--share) * 100%);
-    left: calc(50% + var(--bar-w) / 2 + var(--s-2));
+    top: 50%;
+    left: calc(100% + var(--s-2));
     display: grid;
     padding: var(--s-2) var(--s-3);
     border-radius: var(--r-md);
     font-family: var(--font-mono);
     font-size: var(--t-micro);
+    font-weight: var(--weight-regular);
     line-height: var(--lh-snug);
+    letter-spacing: normal;
     white-space: nowrap;
     color: var(--paper);
     background: var(--ink);
     box-shadow: var(--shadow-lift);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(50%);
+    transform: translateY(-50%);
     transition:
       opacity var(--dur-2) var(--ease-quiet),
       visibility var(--dur-2) var(--ease-quiet);
 
     .is-last & {
-      right: calc(50% + var(--bar-w) / 2 + var(--s-2));
+      right: calc(100% + var(--s-2));
       left: auto;
     }
   }
 
-  .capacity__bar:hover,
-  .capacity__bar:focus-visible {
-    .capacity__tip {
+  .chart__bar[tabindex]:hover,
+  .chart__bar[tabindex]:focus-visible {
+    .chart__tip {
       opacity: 1;
       visibility: visible;
     }
 
-    .capacity__fill {
+    .chart__fill {
       background: var(--graphite);
     }
 
-    &.is-iq .capacity__fill {
+    &.is-accent .chart__fill {
       background: var(--accent-hover);
     }
   }
 
-  .capacity__bar:focus-visible .capacity__name {
+  .chart__bar:focus-visible .chart__name {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
-  .capacity__note {
+  .chart__note {
     max-width: var(--measure-text);
     margin-top: var(--s-4);
     font-size: var(--t-caption);

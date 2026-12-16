@@ -7,6 +7,7 @@ import ManagedCloud from '../components/pricing/ManagedCloud.astro';
 import NoMessageCap from '../components/pricing/NoMessageCap.astro';
 import PricingCards from '../components/pricing/PricingCards.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { GZIP_SAVING_PCT } from '../consts/benchmark';
 import { BUSINESS, FREE_APP, HOBBY, MAX_PREPAID_SAVING_PCT, PLANS } from '../consts/pricing';
 import { CONTACT, GET_STARTED, SITE_NAME } from '../consts/site';
 import { formatCents, formatGigabytes, formatNumber, formatUnitPrice, listAnd, listOr } from '../utils/format';
@@ -29,7 +30,7 @@ const freeApp = `${formatNumber(FREE_APP.maxStreams)} concurrent streams and ${f
       { label: 'See the plans →', href: '#plans' },
     ]}
     metrics={[
-      { value: '-75%', label: 'Egress traffic, with gzip compression on by default' },
+      { value: `-${GZIP_SAVING_PCT}%`, label: 'Egress traffic, with gzip compression on by default' },
       { value: `Up to ${MAX_PREPAID_SAVING_PCT}%`, label: 'Off the usage price, on the streams and egress your plan prepays' },
       { value: '0', label: 'Caps on messages' },
     ]}
