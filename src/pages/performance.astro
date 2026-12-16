@@ -9,15 +9,13 @@ import Section from '../components/Section.astro';
 import Stat from '../components/Stat.astro';
 import ThroughputMultiples from '../components/ThroughputMultiples.astro';
 import AgentRun from '../components/performance/AgentRun.astro';
+import CapacityChart from '../components/performance/CapacityChart.astro';
 import CapacityTable from '../components/performance/CapacityTable.astro';
-import LevelTable from '../components/performance/LevelTable.astro';
 import CtaBand from '../components/CtaBand.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   COMPETITORS,
-  DELIVERY_THRESHOLD,
   FASTEST,
-  HOLD,
   IQ,
   LEVELS,
   LOST_ON_RECONNECT,
@@ -54,8 +52,6 @@ const tested = listAnd([
   `${REVERB} ${versions.reverb}`,
   `${SOKETI} ${versions.soketi}`,
 ]);
-// IQ-Stream's median latency while its vCPU has room: that of its batching.
-const iqMedianMs = LEVELS[0].results.iq!.p50Ms;
 
 const symptoms = [
   {
@@ -120,10 +116,10 @@ const symptoms = [
       </p>
     </Fragment>
     <AgentRun />
-    <LevelTable
+    <CapacityChart
       title="What each server holds"
       caption={`${SETUP.cloud} ${SETUP.processor} · one vCPU, every server over plain HTTP`}
-      note={`Delivered is the share of the offered events that reached the browsers, and Missed the share that browsers which reconnected never received: a level needs ${HOLD.deliveredPct}% from the two together. Missed is left out (–) for a server that delivered under ${DELIVERY_THRESHOLD}%, whose backlog blurs it. CPU is the server’s CPU time as a share of the vCPU, and Peak memory the most it held during the level. Latency runs from the moment an event was due to the moment the browser received it: ${SITE_NAME} holds each browser’s events for up to ${SETUP.flushIntervalMs} ms to send them together, as in production, which is its ${iqMedianMs} ms median at the lighter levels. None of the ${formatNumber(IQ.reconnected)} browsers that reconnected to ${SITE_NAME}, across its ${IQ.levels} levels, missed an event. Each level ran once, for ${SETUP.levelSeconds} seconds: one within a point of the line, as ${SITE_NAME}’s at ${runs} runs, could land on the other side on another run.`}
+      note={`Each bar is a server with its one vCPU in full use: the most events per second it delivered, counted in agent runs of ${RUN.events} events in about ${RUN.seconds} seconds. Offered more, ${listAnd([SOKETI, MERCURE, REVERB_SHORT])} fell behind. ${SITE_NAME} used ${IQ.held.cpuPct}% of its vCPU at ${runs} runs, the heaviest level the benchmark ran, with a p99 latency of ${IQ.held.p99Ms} ms.`}
     />
     <ThroughputMultiples eyebrow={`On the same vCPU, ${SITE_NAME} moved`} />
   </Section>

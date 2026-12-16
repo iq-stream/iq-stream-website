@@ -1,0 +1,288 @@
+---
+import { CAPACITY, SERVERS } from '../../consts/benchmark';
+import { formatNumber } from '../../utils/format';
+
+// One vCPU in full use: the concurrent agent runs each server streams, IQ-Stream in orange, the broadcasting servers in
+// grey. Every bar carries its name and number; hover or focus shows the measurement behind it.
+interface Props {
+  title: string;
+  caption: string;
+  note?: string;
+  class?: string;
+}
+
+const { title, caption, note, class: className } = Astro.props;
+
+const AXIS_TITLE = 'Concurrent agent streams';
+
+// The axis runs to the round step above the tallest bar, so its number has room above it.
+const most = Math.max(...CAPACITY.map(({ runs }) => runs));
+const step = 10 ** Math.floor(Math.log10(most));
+const top = Math.ceil(most / step) * step + (most % step === 0 ? step : 0);
+const ticks = Array.from({ length: top / step + 1 }, (_, index) => index * step);
+
+const bars = CAPACITY.map(({ key, runs, peak }) => ({
+  key,
+  name: SERVERS[key],
+  runs: formatNumber(runs),
+  share: runs / top,
+  events: `${formatNumber(peak.eventsPerSecond)} events/s`,
+  cpu: `${peak.cpuPct}% CPU`,
+}));
+---
+
+<figure class:list={['capacity', className]}>
+  <figcaption class="capacity__head">
+    <h3>{title}</h3>
+    <p class="eyebrow">{caption}</p>
+  </figcaption>
+
+  <div class="capacity__chart">
+    <p class="capacity__axis-title" aria-hidden="true">{AXIS_TITLE}</p>
+    <div class="capacity__plot">
+      <ul class="capacity__ticks" aria-hidden="true">
+        {
+          ticks.map((tick) => (
+            <li style={{ '--at': tick / top }}>
+              <span>{formatNumber(tick)}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <ol class="capacity__bars">
+        {
+          bars.map(({ key, name, runs, share, events, cpu }, index) => (
+            <li
+              class:list={['capacity__bar', { 'is-iq': key === 'iq', 'is-last': index === bars.length - 1 }]}
+              style={{ '--share': share }}
+              tabindex="0"
+            >
+              <span class="capacity__name">{name}</span>
+              <span class="capacity__value">
+                {runs}
+                <span class="visually-hidden"> {AXIS_TITLE.toLowerCase()}</span>
+              </span>
+              <span class="capacity__tip">
+                <span>{events}</span>
+                <span>at {cpu}</span>
+              </span>
+              <span class="capacity__fill" />
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+
+  {note && <p class="capacity__note">{note}</p>}
+</figure>
+
+<style lang="scss">
+  .capacity {
+    --plot-h: 280px;
+    --axis-w: 52px;
+    --bar-w: clamp(32px, 9vw, 64px);
+
+    @include up(md) {
+      --plot-h: 360px;
+      --axis-w: 64px;
+    }
+
+    @include up(lg) {
+      --bar-w: 120px;
+    }
+  }
+
+  .capacity__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-5);
+    padding-bottom: var(--s-4);
+    border-bottom: 1px solid var(--rule-strong);
+
+    .eyebrow {
+      margin-top: 0;
+    }
+  }
+
+  .capacity__chart {
+    margin-top: var(--s-6);
+  }
+
+  .capacity__axis-title {
+    font-family: var(--font-mono);
+    font-size: var(--t-micro);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--fg3);
+  }
+
+  // The scale: the bars and the gridlines share its height, the names sit under its baseline.
+  .capacity__plot {
+    position: relative;
+    height: var(--plot-h);
+    // Room for the number over the tallest bar, and for the names under the baseline.
+    margin-top: var(--s-5);
+    margin-bottom: var(--s-8);
+  }
+
+  .capacity__ticks li {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--at) * 100%);
+    left: var(--axis-w);
+    border-top: 1px solid var(--rule);
+
+    // The baseline the bars grow from.
+    &:first-child {
+      border-top-color: var(--rule-strong);
+    }
+
+    span {
+      position: absolute;
+      right: calc(100% + var(--s-2));
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: var(--t-micro);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      white-space: nowrap;
+      color: var(--fg3);
+    }
+  }
+
+  .capacity__bars {
+    position: absolute;
+    inset: 0 0 0 var(--axis-w);
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .capacity__bar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--s-2);
+    outline: none;
+  }
+
+  .capacity__fill {
+    flex-shrink: 0;
+    width: var(--bar-w);
+    height: calc(var(--share) * 100%);
+    border-radius: var(--r-md) var(--r-md) 0 0;
+    background: var(--stone);
+    transition: background var(--dur-2) var(--ease-quiet);
+
+    .is-iq & {
+      background: var(--accent);
+    }
+  }
+
+  .capacity__value {
+    font-family: var(--font-display);
+    font-size: var(--t-h4);
+    line-height: var(--lh-display);
+    letter-spacing: var(--tracking-heading);
+    white-space: nowrap;
+    color: var(--fg2);
+
+    .is-iq & {
+      font-weight: var(--weight-semibold);
+      color: var(--fg1);
+    }
+  }
+
+  .capacity__name {
+    position: absolute;
+    top: calc(100% + var(--s-3));
+    right: calc(-1 * var(--s-1));
+    left: calc(-1 * var(--s-1));
+    font-size: var(--t-caption);
+    line-height: var(--lh-snug);
+    text-align: center;
+    color: var(--fg2);
+
+    @include up(md) {
+      font-size: var(--t-small);
+    }
+
+    // Its own name never breaks at the hyphen.
+    .is-iq & {
+      font-weight: var(--weight-semibold);
+      white-space: nowrap;
+      color: var(--fg1);
+    }
+  }
+
+  // The measurement behind a bar, beside its top: right of it, or left of the last one.
+  .capacity__tip {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(var(--share) * 100%);
+    left: calc(50% + var(--bar-w) / 2 + var(--s-2));
+    display: grid;
+    padding: var(--s-2) var(--s-3);
+    border-radius: var(--r-md);
+    font-family: var(--font-mono);
+    font-size: var(--t-micro);
+    line-height: var(--lh-snug);
+    white-space: nowrap;
+    color: var(--paper);
+    background: var(--ink);
+    box-shadow: var(--shadow-lift);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(50%);
+    transition:
+      opacity var(--dur-2) var(--ease-quiet),
+      visibility var(--dur-2) var(--ease-quiet);
+
+    .is-last & {
+      right: calc(50% + var(--bar-w) / 2 + var(--s-2));
+      left: auto;
+    }
+  }
+
+  .capacity__bar:hover,
+  .capacity__bar:focus-visible {
+    .capacity__tip {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .capacity__fill {
+      background: var(--graphite);
+    }
+
+    &.is-iq .capacity__fill {
+      background: var(--accent-hover);
+    }
+  }
+
+  .capacity__bar:focus-visible .capacity__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .capacity__note {
+    max-width: var(--measure-text);
+    margin-top: var(--s-4);
+    font-size: var(--t-caption);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

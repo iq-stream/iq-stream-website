@@ -259,6 +259,30 @@ const fastest = BROADCASTERS.reduce((a, b) => (summaryOf(b).eventsPerSecond > su
 /** The broadcasting server that delivered the most. */
 export const FASTEST = { ...summaryOf(fastest), name: SERVERS[fastest], multiple: MULTIPLE[fastest] };
 
+/** Events per second one agent run streams: its events over about RUN.seconds. */
+export const EVENTS_PER_RUN = LEVELS[0].offeredEventsPerSecond / LEVELS[0].runs;
+
+/** 3,470 → 3,500, 237 → 240, 96.9 → 97: two significant figures. */
+const twoFigures = (value: number) => Number(value.toPrecision(2));
+
+export interface Capacity {
+  key: ServerKey;
+  /** Concurrent agent runs it streams with its vCPU in full use. */
+  runs: number;
+  /** The level it delivered the most events per second at, which `runs` counts in agent runs. */
+  peak: Ran;
+}
+
+/**
+ * Concurrent agent runs each server streams with its vCPU in full use: the most events per second it delivered, in runs
+ * of EVENTS_PER_RUN. IQ-Stream first, then the broadcasting servers, fastest first. Each of those fell behind at a
+ * heavier level; IQ-Stream's is the heaviest the benchmark ran.
+ */
+export const CAPACITY: Capacity[] = (['iq', ...BROADCASTERS] as const).map((key) => {
+  const peak = levelsOf(key).reduce((a, b) => (b.eventsPerSecond > a.eventsPerSecond ? b : a));
+  return { key, runs: twoFigures(peak.eventsPerSecond / EVENTS_PER_RUN), peak };
+});
+
 /** Times less CPU per event than broadcasting servers, against the most IQ-Stream spent on one. */
 export const CPU_ADVANTAGE = {
   min: multiple(Math.min(...BROADCASTERS.map((key) => summaryOf(key).cpuPerEventUs.min)) / IQ.cpuPerEventUs.max),
